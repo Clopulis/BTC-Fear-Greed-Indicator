@@ -333,6 +333,7 @@ ul{padding-left:18px;margin:6px 0}
 <details class="signal-rules-toggle"><summary>How the Signals Are Calculated</summary>
 <h3>At a Glance</h3>
 <table class="rules-summary" style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left">Signal</th><th style="text-align:left">Trigger</th></tr></thead><tbody>
+<tr><td style="text-align:left;vertical-align:middle"><em>Note about all BUY signals</em></td><td><em>BUY signals can only flash if no SELL signal has occurred in the prior 60 days.</em></td></tr>
 <tr><td style="text-align:left;vertical-align:middle"><strong style="color:#4ade80">BUY</strong></td><td>Fear &amp; Greed ≤12 for 2 consecutive days.</td></tr>
 <tr><td style="text-align:left;vertical-align:middle"><strong style="color:#15803d">Strong BUY</strong></td><td>Fear &amp; Greed ≤12 for 3+ consecutive days.</td></tr>
 <tr><td style="text-align:left;vertical-align:middle"><strong style="color:#0ea5e9">Divergence BUY</strong></td><td>BTC opens ≥5% below a <a href="#divergence-reference-definition" style="color:#60a5fa" onclick="document.getElementById('clump-reference-rules').open=true">divergence reference clump</a>'s BTC low, while Fear &amp; Greed is ≥5 points above that same clump's F&amp;G low, for 2 consecutive days.</td></tr>
@@ -346,19 +347,22 @@ ul{padding-left:18px;margin:6px 0}
 <details><summary>1. BUY, SELL, Strong BUY, &amp; Strong SELL Signals</summary>
 <ul><li>BUY and SELL signals confirm and flash on <strong>day 2 only</strong> of a qualifying F&amp;G streak; strong signals confirm and flash on <strong>day 3 and each following qualifying day</strong>.</li>
 <li>All BUY signals are <strong>blocked if any SELL signal occurred in the prior 60 days.</strong></li>
+<li>BUY, SELL, and Strong signals always take priority over divergence signals. Only one signal can flash on any given day.</li>
 <li>A day outside the F&amp;G threshold ends &amp; resets the current signal streak.</li>
 <li><strong>All SELL signals</strong> require <strong>14 consecutive BTC opens</strong> above the prior confirmed macro high.<ul><li>Any BTC daily open at or below the previous cycle's ATH resets the 14-day count.</li><li>A Strong SELL may flash without a preceding SELL because the F&amp;G streak can develop before the 14-day requirement is met.</li></ul></li></ul></details>
 <details id="clump-reference-rules"><summary>2. Clumps &amp; Clump Types</summary>
 <p><strong>Clump:</strong> A group of similar buy or sell signals that occured within a condensed period of time. Clumps are used to calculate potential divergence signals until they <a href="#expiration-rule" style="color:#60a5fa" onclick="document.getElementById('invalidation-rules').open=true">expire</a> or are <a href="#invalidation-definition" style="color:#60a5fa" onclick="document.getElementById('invalidation-rules').open=true">invalidated</a>.</p>
-<p><strong>Developing clump:</strong> A clump that has not yet been completed and whose extreme values can still change. All developing clumps automatically become divergence reference clumps, except for developing <a href="#divergence-signal-definition" style="color:#60a5fa"><em>divergence signal</em> clumps</a>.</p>
+<p><strong>Developing clump:</strong> A clump that has not yet been completed and whose extreme values can still change. All developing clumps automatically become divergence reference clumps, unless subsequently invalidated.</p>
 <p><strong>Completed clump:</strong> A clump whose formation has ended and whose extreme values are locked.</p>
-<p id="divergence-signal-definition"><strong>Divergence signal clump:</strong> A clump formed upon at least one Divergence BUY or Divergence SELL signal flashing. Unlike other developing clumps, divergence signal clumps only become divergence reference clumps upon completion.</p>
+<p id="divergence-signal-definition"><strong>Divergence signal clump:</strong> A clump containing at least one (non-invalidated) divergence signal. If all divergence signals within a clump were consequently <a href="#divergence-signal-invalidation" style="color:#60a5fa" onclick="document.getElementById('invalidation-rules').open=true">invalidated</a>, it is reclassified as a BUY or SELL clump.</p>
+<ul><li>Divergence signal clumps can contain Strong signals or consist exclusively of divergence signals and regular signals. This distinction affects their <a href="#btc-price-invalidation" style="color:#60a5fa" onclick="document.getElementById('invalidation-rules').open=true">BTC price invalidation and replacement</a> behavior.</li></ul>
 <p id="divergence-reference-definition"><strong>Divergence reference clump:</strong> A developing or completed clump used as a reference for calculating potential divergence signals. Its most extreme BTC opening price and F&amp;G reading serve as the divergence reference values, even if they occur on different days within the same clump.</p>
 <p><strong>Clump Formation and Completion</strong></p>
-<ul><li>A Strong BUY or Strong SELL signal creates a new developing clump.</li>
-<li>A developing clump becomes a completed clump after 7 consecutive non-signal days.<ul><li>Exception: <a href="#fg-invalidation-rule" style="color:#60a5fa" onclick="document.getElementById('invalidation-rules').open=true">F&amp;G invalidation</a> can trigger immediate completion of a divergence signal clump.</li></ul></li>
-<li>A BUY clump contains only BUY and Strong BUY signals, vice versa for SELL clumps. Signals of the same type occurring within 7 days of one another belong to the same clump.</li>
-</ul>
+<ul><li>A Strong or Divergence signal creates a new developing clump if there is no existing developing clump.</li>
+<li>A developing clump becomes a completed clump after 7 consecutive non-signal days.<ul><li>These final 7 non-signal days are excluded from the completed clump.</li></ul></li>
+<li>A BUY clump contains only BUY and Strong BUY signals, vice versa for SELL clumps.</li>
+<li>All BUY signals occurring within 7 days of one another belong to the same clump, vice versa for SELL signals.</li>
+<li>A clump begins on its first signal day and ends on its last signal day. Invalidation does not affect clump completion.</li></ul>
 <p><strong>Divergence Reference Clump Selection</strong></p>
 <ul><li>Divergence BUY reference clumps use their lowest BTC &amp; F&amp;G values, while Divergence SELL reference clumps use their highest.</li>
 <li>Single-day BUY and SELL signals outside of clumps are never used for divergences.</li><li>Multiple divergence reference clumps can remain eligible simultaneously. Each is evaluated independently for divergences.</li></ul></details>
@@ -366,26 +370,28 @@ ul{padding-left:18px;margin:6px 0}
 <li><strong>Divergence BUY:</strong> BTC opens at least 5% below a divergence reference clump's low, while F&amp;G is at least 5 points above its low.</li>
 <li><strong>Divergence SELL:</strong> BTC opens at least 5% above a divergence reference clump's high, while F&amp;G is at least 5 points below its high.</li>
 <li><strong>Confirmation:</strong> Both conditions must hold for 2 consecutive days against the same divergence reference clump.</li>
-<li><strong>Continuation:</strong> Confirmed divergences flash on qualifying days. Gaps of 1–6 days preserve the sequence, but flashing requires 2 consecutive qualifying days to resume. 7 signal-free days terminate the confirmed divergence signal sequence and complete the divergence signal clump. Existing divergence reference clumps remain eligible.</li></ul></details>
+<li><strong>Continuation:</strong> Once confirmed, divergence signals continue to flash on each consecutive qualifying day. Gaps of 1–6 non-signal days preserve the clump, but divergence signals require another 2-day confirmation to flash again.</li>
+<li><strong>Interruption:</strong> Divergence signals and higher-priority signals can meet their respective conditions simultaneously. If a higher-priority signal flashes, the divergence signal is interrupted and requires another 2-day confirmation to flash again.</li></ul></details>
 <details id="invalidation-rules"><summary>4. Divergence Reference Clump Invalidation, Replacement &amp; Reset</summary><ul>
-<li id="invalidation-definition"><strong>Invalidation:</strong> An invalidation removes a divergence reference clump's eligibility to be used as a reference for future divergence signals.</li>
-<li><strong>Replacement:</strong> A replacement occurs when another clump immediately becomes the new divergence reference clump.</li>
-<li><strong>Opposing signals reset:</strong> Any confirmed BUY signal invalidates &amp; resets all Divergence SELL reference clumps. Any confirmed SELL signal invalidates &amp; resets all Divergence BUY reference clumps. A new divergence reference clump must then be established for future divergence signals.</li>
-<li><strong>BTC price invalidation:</strong> A newer clump with a strictly more extreme BTC price replaces an earlier divergence reference clump of the same type.<ul><li>This may seem counterintuitive, but a developing clump reaching a new price extreme invalidates older reference clumps because a new BTC price extreme occurred alongside consistent excessive F&amp;G sentiment (hence why it becomes a clump). <strong>Divergences look for BTC moving beyond previous price extremes without F&amp;G reaching excessive fear (≤12) or excessive greed (≥80) sentiment.</strong></li></ul></li>
-<li id="fg-invalidation-rule"><strong>F&amp;G invalidation:</strong> A new F&amp;G extreme beyond a completed divergence reference clump's extreme invalidates that reference. Equal readings do not. A developing divergence reference clump extending its own F&amp;G extreme updates its own reference value instead of invalidating itself.<ul><li>Other divergence reference clumps remain eligible unless their own F&amp;G extremes are surpassed.</li><li>F&amp;G invalidation terminating a confirmed divergence signal sequence results in immediate clump completion and replacement (overriding the 7-day clump completion rule).</li></ul></li>
-<li id="expiration-rule"><strong>Expiration:</strong> A divergence reference clump expires after 18 months.</li></ul></details>
+<li id="invalidation-definition"><strong>Invalidation:</strong> An invalidation removes a divergence reference clump's eligibility to be used for calculating divergence signals.</li>
+<li><strong>Replacement:</strong> A replacement occurs when an invalidated divergence reference clump is immediately replaced by a newer clump.</li>
+<li id="divergence-signal-invalidation"><strong>Divergence signal invalidation:</strong> A previously confirmed divergence signal is invalidated if F&amp;G subsequently breaks its reference clump's F&amp;G extreme. Invalidated divergence signals remain visible on the chart.<p>A divergence signal becomes permanently confirmed and can no longer be invalidated if its reference clump:</p><ul><li>Is replaced solely due to <a href="#btc-price-invalidation" style="color:#60a5fa">BTC price invalidation</a>.</li><li>Is invalidated by an <a href="#opposing-signal-reset" style="color:#60a5fa">opposing signal reset</a>.</li><li>Expires after 18 months.</li></ul><p>Each condition permanently closes the signal invalidation window, provided the divergence signal has not already been invalidated.</p></li>
+<li id="opposing-signal-reset"><strong>Opposing signals reset:</strong> Any confirmed BUY signal invalidates &amp; resets all Divergence SELL reference clumps. Any confirmed SELL signal invalidates &amp; resets all Divergence BUY reference clumps. A new divergence reference clump must then be established for future divergence signals.</li>
+<li id="btc-price-invalidation"><strong>BTC price invalidation:</strong> A newer clump reaching a strictly more extreme BTC price invalidates older reference clumps of the same type, unless F&amp;G is sufficiently less extreme to indicate a potential divergence.<ul><li><strong>Reference protection:</strong> If BTC reaches or exceeds the reference price extreme while F&amp;G is at least 5 points less extreme than the reference F&amp;G extreme, the reference clump is protected from BTC price invalidation until clump completion, even if no divergence signal confirms.</li><li>Divergence signal clumps containing at least one Strong signal can only replace existing reference clumps upon completion.</li><li>Divergence signal clumps containing no Strong signals cannot invalidate existing reference clumps based on BTC price alone.</li></ul></li>
+<li id="fg-invalidation-rule"><strong>F&amp;G invalidation:</strong> A divergence reference clump is invalidated when F&amp;G falls below its reference low for BUY clumps or rises above its reference high for SELL clumps. Equal readings do not trigger invalidation.<ul><li><strong>Exception:</strong> A developing clump cannot invalidate itself by extending its own F&amp;G extreme.</li></ul></li>
+<li id="expiration-rule"><strong>Expiration:</strong> A divergence reference clump expires 18 months after its last signal day.</li></ul></details>
 <details><summary>5. Macro Cycles and Historical Data</summary>
 <p><strong>Macro highs:</strong> A potential macro high is tracked after 30 consecutive daily BTC opens above the previous confirmed macro high, rising with each new opening high. Confirmation of the new macro high requires a 15% decline from the highest opening price and 365 days without a new opening high. Confirmation does not retroactively change earlier SELL signals.</p>
 <p><strong>Macro lows:</strong> A potential macro low is the lowest daily BTC opening price since the preceding potential macro high. It is displayed only after 270 days and updates with each new daily opening low. Once BTC opens above the previous confirmed macro high for 30 consecutive days, the lowest daily BTC opening price between the old and new macro highs is retrospectively confirmed as the macro low, regardless of the 270-day restriction.</p>
 <p><strong>Historical data:</strong> BTC daily opening prices come from Coinbase Exchange. F&amp;G readings come from the Alternative.me Fear &amp; Greed Index. The chart begins in February 2018, using the December 17, 2017 historical macro high of $19,650.02 from Coinbase Exchange as its initial macro-cycle reference.</p>
 <p><strong>Missing data:</strong> Missing BTC or F&amp;G values are never estimated or filled in. F&amp;G signal streaks can still be calculated when BTC data is missing, but a signal can only be displayed for a date with a valid BTC opening price and the required F&amp;G data.</p>
-<p><strong>Known gaps:</strong> BTC: September 4, 2020. F&amp;G: April 14–16, 2018, and October 26, 2024.</p></details>
+<p><strong>Known gaps:</strong> F&amp;G: April 14–16, 2018, and October 26, 2024.</p></details>
 </details>
 <details open class="signal-rules-toggle" id="daily-dropdown"><summary id="tab-daily">Daily Data</summary><section id="panel-daily" class="panel" aria-labelledby="tab-daily"><div class="sub" style="margin:6px 0">Tap a date to inspect it on the chart.</div><div class="list"><table id="tbl"></table></div></section></details>
 <details class="signal-rules-toggle" id="recent-dropdown"><summary id="tab-recent">Recent Signals &amp; Clump Data</summary><section id="panel-recent" class="panel" aria-labelledby="tab-recent"><div class="sub" style="margin:6px 0">Tap a date to inspect it on the chart.</div><div id="recent-clumps" class="recent-clumps"></div></section></details>
 
 
-<section id="setup" aria-live="polite"><h2>Divergence Potential</h2><div id="setup-content">Calculating current reference clumps…</div><details id="clump-explanation" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px"><summary>What Is a Divergence Reference Clump?</summary><p><strong>Divergence reference clump:</strong> A developing or completed clump used as a reference for calculating potential divergence signals. Its most extreme BTC opening price and F&amp;G reading serve as the divergence reference values, even if they occur on different days within the same clump.</p><p style="font-size:12px;color:var(--mut)"><a href="#clump-reference-rules" style="color:#60a5fa;text-decoration:underline" onclick="document.querySelector('.signal-rules-toggle').open=true;document.getElementById('clump-reference-rules').open=true">More about clumps &amp; clump behavior</a></p></details><details id="divergence-explanation" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px"><summary>What Are Divergence Signals?</summary><p>A divergence happens when Bitcoin makes a new price extreme, while Fear &amp; Greed does not make a new extreme. It can signal that the trend is losing momentum.</p><ul><li><strong style="color:#0ea5e9">Divergence BUY:</strong> BTC price makes a lower low while F&amp;G makes a higher low.</li><li><strong style="color:#f59e0b">Divergence SELL:</strong> BTC price makes a higher high while F&amp;G makes a lower high.</li></ul><p><strong>5% and 5-point thresholds:</strong> BTC must open at least 5% beyond the reference clump's price extreme, while F&amp;G must diverge by at least 5 points from its corresponding extreme. Divergence SELL signals additionally require 14 consecutive BTC daily opens above the previous confirmed macro ATH before they start to flash.</p><p><strong>Signal conditions:</strong> Both divergence conditions must be met for two consecutive days. Once confirmed, the signal continues to flash daily until either condition is no longer met.</p><p style="font-size:12px;color:var(--mut)">(For more information on how divergences are calculated, see <a href="#clump-reference-rules" style="color:#60a5fa;text-decoration:underline" onclick="document.querySelector('.signal-rules-toggle').open=true;document.getElementById('clump-reference-rules').open=true">How the signals are calculated</a>.)</p></details></section>
+<section id="setup" aria-live="polite"><h2>Divergence Potential</h2><div id="setup-content">Calculating current reference clumps…</div><details id="clump-explanation" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px"><summary>What Is a Divergence Reference Clump?</summary><p><strong>Divergence reference clump:</strong> A developing or completed clump used as a reference for calculating potential divergence signals. Its most extreme BTC opening price and F&amp;G reading serve as the divergence reference values, even if they occur on different days within the same clump.</p><p style="font-size:12px;color:var(--mut)"><a href="#clump-reference-rules" style="color:#60a5fa;text-decoration:underline" onclick="document.querySelector('.signal-rules-toggle').open=true;document.getElementById('clump-reference-rules').open=true">More about clumps &amp; clump behavior</a></p></details><details id="divergence-explanation" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px"><summary>What Are Divergence Signals?</summary><p>A divergence happens when Bitcoin makes a new price extreme, while Fear &amp; Greed does not make a new extreme. It can signal that the trend is losing momentum.</p><ul><li><strong style="color:#0ea5e9">Divergence BUY:</strong> BTC price makes a lower low while F&amp;G makes a higher low.</li><li><strong style="color:#f59e0b">Divergence SELL:</strong> BTC price makes a higher high while F&amp;G makes a lower high.</li></ul><p><strong>5% and 5-point thresholds:</strong> BTC must open at least 5% beyond the reference clump's price extreme, while F&amp;G must diverge by at least 5 points from its corresponding extreme. Divergence BUY signals require 60 days without a SELL signal before they can flash. Divergence SELL signals additionally require 14 consecutive BTC daily opens above the previous confirmed macro ATH before they start to flash.</p><p><strong>Signal conditions:</strong> Both divergence conditions must be met for two consecutive days. Once confirmed, the signal continues to flash daily until either condition is no longer met or a higher-priority signal (BUY, SELL, Strong BUY or Strong SELL) flashes.</p><p style="font-size:12px;color:var(--mut)">(For more information on how divergences are calculated, see <a href="#clump-reference-rules" style="color:#60a5fa;text-decoration:underline" onclick="document.querySelector('.signal-rules-toggle').open=true;document.getElementById('clump-reference-rules').open=true">How the signals are calculated</a>.)</p></details></section>
 <section id="macro-section" class="stats-card"><div class="macro-heading"><div><h2>Macro Highs &amp; Lows</h2><div style="font-size:11px;opacity:.75;margin-top:3px">Macro highs and lows since 2017</div></div><button id="macro-all">Show all</button></div><div id="macro-grid"></div></section>
 <details class="signal-rules-toggle" id="signal-price-section"><summary>Average Annual Buy/Sell Prices by Signal Type</summary><p class="stats-note">Average BTC opening prices by signal type and year. DCA represents the average of all daily opening prices. These averages are not weighted by transaction size and are independent of the portfolio simulation.</p><div class="prscroll" id="pravg"></div></details>
 <div id="historical-statistics" aria-label="Historical indicator statistics">
@@ -489,553 +495,98 @@ const D={"start":"2018-02-01","c":[10099.99,9014.22,8787.52,9227.8,8167.9,6905.2
    if(hasPrice(i)&&allowed[i]&&sellStreak===2)add(i,'sell');
    if(hasPrice(i)&&allowed[i]&&sellStreak>=3){add(i,'ssell');strong.sell.push(i)}
  }
- // Strong signals qualify a primary reference clump. Regular signals may
- // supply extremes only when they belong to that strong-qualified clump.
- const active=strong;
- const signalAt=new Map();
- for(const [day,type] of sig)signalAt.set(day,type);
- function clumps(side){
-   const strongDays=active[side], out=[];
-   const regularType=side==='buy'?'buy':'sell';
-   const strongType=side==='buy'?'sbuy':'ssell';
-   const allDays=sig.filter(([,t])=>t===regularType||t===strongType).map(([i])=>i);
-   // Group signal days by the seven-day clump rule, then discard groups
-   // without a Strong signal. The reference activates on its first Strong day.
-   const groups=[];
-   for(const i of allDays){
-     let g=groups[groups.length-1];
-     if(!g||i-g[g.length-1]>=8){g=[];groups.push(g)}
-     g.push(i);
-   }
-   for(const members of groups){
-     const firstStrong=members.find(i=>signalAt.get(i)===strongType);
-     if(firstStrong===undefined)continue;
-     const usable=Array.from({length:members[members.length-1]-members[0]+1},(_,offset)=>members[0]+offset).filter(good);
-     let priceDay=usable[0],fgDay=usable[0];
-     for(const i of usable){
-       if(side==='buy'?C[i]<C[priceDay]:C[i]>C[priceDay])priceDay=i;
-       if(side==='buy'?G[i]<G[fgDay]:G[i]>G[fgDay])fgDay=i;
-     }
-     out.push({start:firstStrong,end:members[members.length-1],price:C[priceDay],fg:G[fgDay],priceDay,fgDay,signalType:signalAt.get(priceDay),members});
-   }
-   return out;
- }
- const refs={buy:clumps('buy'),sell:clumps('sell')};
- // A reference's color comes from the signal that formed its BTC extreme,
- // independently of the upcoming divergence's color.
- for(const side of ['buy','sell'])for(const r of refs[side]){
-   r.signalType=signalAt.get(r.priceDay)||(side==='buy'?'sbuy':'ssell');
- }
- D.strongClumps=refs;const divergenceRefs={};
- const buyReferenceState=[];
- const sellSignalDays=new Set(sig.filter(([,t])=>t==='sell'||t==='ssell').map(([i])=>i));
- const rawBuySignalDays=new Set(sig.filter(([,t])=>t==='buy'||t==='sbuy').map(([i])=>i));
- // A BUY invalidates a SELL reference only if the BUY actually qualifies.
- // Divergence SELL signals are resolved first, so check already-generated SELL
- // divergence days as well as ordinary SELL days for the 60-day gate.
- const confirmedBuyAt=i=>rawBuySignalDays.has(i)&&!sig.some(([d,t])=>
-   d<i&&d>=i-60&&(t==='sell'||t==='ssell'||t==='dsell'));
- const buySetupState=[];
- const sellSetupState=[];
- const invalidationStatus={buy:null,sell:null};
- const confirmationFailureStatus={buy:null,sell:null};
- const invalidationHistory={buy:[],sell:[]};
- const activeDivergenceState={buy:null,sell:null};
- // Causal, price-extreme-led clump selection. Compare today's observation to
- // the reference established BEFORE today; only then update running clump
- // extremes. This preserves the divergence that establishes a new reference.
- // Each F&G reference always comes from the SAME clump as its BTC extreme.
- const rejected=[];
- // Resolve Divergence SELL signals first, so every SELL signal is known before
- // enforcing the BUY restriction and constructing BUY reference clumps.
- for(const side of ['sell','buy']){
-   if(side==='buy'){
-     const sellDays=new Set(sig.filter(([,t])=>t==='sell'||t==='ssell'||t==='dsell').map(([i])=>i));
-     const blocked=i=>{for(let d=Math.max(0,i-60);d<i;d++)if(sellDays.has(d))return true;return false};
-     for(let j=sig.length-1;j>=0;j--){
-       const [i,t]=sig[j];
-       if((t==='buy'||t==='sbuy')&&blocked(i)){rejected.push(i);sig.splice(j,1)}
-     }
-     strong.buy=strong.buy.filter(i=>!blocked(i));
-     refs.buy=clumps('buy');
-     for(const r of refs.buy)r.signalType=signalAt.get(r.priceDay)||'sbuy';
-   }
-   const days=new Set(refs[side].flatMap(r=>r.members.filter(d=>d>=r.start)));
-   const starts=new Map(),ends=new Map();
-   refs[side].forEach((r,k)=>{starts.set(r.start,k);ends.set(k,r.end)});
-   const live=new Map(),states=new Map();
-   let pending=null, sequence=null,forcedReference=null,notice=null,blockedUntil=-1,priorDisplayed=null,confirmationFailure=null;
-   const better=(a,b)=>!b||(side==='buy'?a.price<b.price:a.price>b.price);
-   const snapshot=r=>({...r});
-   const eligible=(r,i)=>{
-     if(!r||r.start>=i)return false;
-     const exp=new Date(at(r.end)+'T00:00:00Z');exp.setUTCMonth(exp.getUTCMonth()+18);
-     if(Date.parse(at(i)+'T00:00:00Z')>=exp.getTime())return false;
-     if(side==='buy'&&refs.sell.some(v=>v.start>r.start&&v.start<i))return false;
-     return true;
-   };
-   const visibleNotice=(notice,i)=>{
-     if(!notice)return null;
-     const late=notice.resolved&&notice.replacedDay!=null&&notice.replacedDay-notice.day>=3;
-     const start=late?notice.replacedDay:notice.day;
-     return i-start<3?{...notice,lateReplacement:late}:null;
-   };
-   for(let i=0;i<n;i++){
-     const attempted=pending&&pending.day===i-1;
-     // Any confirmed Regular or Strong SELL invalidates the older BUY
-     // divergence reference, including an unconfirmed day-one candidate.
-     // Do not allow that reference to be selected again on later days.
-     // Previously flashed Divergence BUY days remain in signal history.
-     if(side==='buy'&&sellSignalDays.has(i)){
-       const old=sequence?.reference||pending?.reference||forcedReference||priorDisplayed;
-       if(old){
-         notice={day:i,side,kind:sequence?'divergence':'reference',reason:'sellSignal',oldReference:snapshot(old)};
-         invalidationHistory[side].push(notice);
-       }
-       sequence=null;
-       pending=null;
-       forcedReference=null;
-       states.clear();
-       blockedUntil=i;
-     }
-     // Any confirmed, unblocked Regular or Strong BUY invalidates an
-     // older Divergence SELL reference, even if only day one was pending.
-     // Developing BUY readings do not invalidate anything.
-     if(side==='sell'&&confirmedBuyAt(i)){
-       const old=sequence?.reference||pending?.reference||forcedReference||priorDisplayed;
-       if(old){
-         notice={day:i,side,kind:sequence?'divergence':'reference',reason:'buySignal',oldReference:snapshot(old)};
-         invalidationHistory[side].push(notice);
-       }
-       sequence=null;
-       pending=null;
-       forcedReference=null;
-       states.clear();
-       blockedUntil=i;
-     }
-     // Hard invalidation: an active divergence is no longer divergent if
-     // sentiment strictly breaks the reference clump's sentiment extreme.
-     // Unlike an ordinary nonqualifying day, this ends the sequence outright;
-     // any later signal must pass a fresh two-day confirmation.
-     if(sequence&&good(i)&&(
-       side==='buy'?G[i]<sequence.reference.fg:G[i]>sequence.reference.fg
-     )){
-       // A failed divergence's own signal clump becomes the next reference.
-       // Include its invalidating day's sentiment extreme, which caused the reset.
-       const old=sequence;
-       const clump=old.signalClump||{start:old.start,end:old.start,
-         price:C[old.start],fg:G[old.start],priceDay:old.start,fgDay:old.start};
-       const replacement={...clump,end:i,signalType:side==='buy'?'dbuy':'dsell'};
-       if(side==='buy'){
-         if(C[i]<replacement.price){replacement.price=C[i];replacement.priceDay=i}
-         if(G[i]<=replacement.fg){replacement.fg=G[i];replacement.fgDay=i}
-       }else{
-         if(C[i]>replacement.price){replacement.price=C[i];replacement.priceDay=i}
-         if(G[i]>=replacement.fg){replacement.fg=G[i];replacement.fgDay=i}
-       }
-       forcedReference=replacement;
-       notice={day:i,side,kind:'divergence',reason:'fg',reference:snapshot(replacement),oldReference:snapshot(old.reference)};
-       invalidationHistory[side].push(notice);
-       sequence=null;
-       pending=null;
-       states.clear();
-     }
-     // Snapshot of yesterday's eligible clumps, before consuming today's open.
-     let winner=null,winnerK=-1;
-     for(const [k,r] of live){if(eligible(r,i)&&better(r,winner)){winner=r;winnerK=k}}
-     const st=winnerK>=0?(states.get(winnerK)||{frozen:null,misses:0}):null;
-     if(st&&winnerK>=0&&!states.has(winnerK))states.set(winnerK,st);
-     if(st&&st.frozen&&st.misses>=7){st.frozen=null;st.misses=0}
-     // Hold the prior clump reference across both confirmation days.
-     // A newly lower BUY (or higher SELL) clump may take over after the
-     // candidate starts, but cannot erase that candidate mid-confirmation.
-     const continuingPending=pending&&pending.day===i-1;
-     if(pending&&!continuingPending)pending=null;
-     // An invalidation forces the failed divergence clump as the next reference.
-     // Keep it until a newer eligible clump supersedes it.
-     if(forcedReference&&winner&&winner.start>forcedReference.start&&better(winner,forcedReference)){
-       forcedReference=null;
-     }
-     let reference=sequence?.reference||(continuingPending?pending.reference:(forcedReference||st?.frozen||winner));
-     // An unfinished reference clump may extend its own sentiment extreme.
-     // That is an update to the same reference, not an invalidation or replacement.
-     const extendsReference=!!reference&&days.has(i)&&[...live.values()].some(r=>
-       r.start===reference.start&&r.start<=i&&refs[side].some(c=>c.start===r.start&&c.end>=i));
-     // A new sentiment extreme invalidates an unconfirmed reference only when
-     // it is NOT an extension of that very same clump. Equal readings are valid.
-     if(!sequence&&blockedUntil<0&&reference&&!extendsReference&&good(i)&&
-       (side==='buy'?G[i]<reference.fg:G[i]>reference.fg)){
-       blockedUntil=i;
-       notice={day:i,side,kind:'reference',reason:'fg',oldReference:snapshot(reference)};
-       invalidationHistory[side].push(notice);
-       pending=null;forcedReference=null;states.clear();reference=null;
-     }
-     if(blockedUntil>=0&&!sequence){
-       // Only a clump containing or formed after the invalidating day
-       // can replace the broken reference.
-       const candidate=[...live.values()].filter(r=>r.start>blockedUntil&&eligible(r,i))
-         .reduce((best,r)=>better(r,best)?r:best,null);
-       reference=candidate||null;
-     }
-     
-     if(blockedUntil===i)reference=null;
-     const previous=continuingPending?pending.previous:(sequence?.previous||(winnerK>0?live.get(winnerK-1):null));
-     const priceThreshold=reference?(side==='buy'?reference.price*.95:reference.price*1.05):undefined;
-     const priceOK=!!reference&&good(i)&&(side==='buy'?C[i]<=priceThreshold:C[i]>=priceThreshold)
-;
-     const fgOK=!!reference&&good(i)&&(side==='buy'?G[i]-reference.fg>=5:reference.fg-G[i]>=5);
-     const qualifies=priceOK&&fgOK&&!(side==='buy'&&sellSignalDays.has(i))&&
-       (side==='buy'||allowed[i]);
-     if(sequence){
-       if(qualifies){
-         add(i,side==='buy'?'dbuy':'dsell');
-         divergenceRefs[i]=divergenceRefs[i]||{};
-         divergenceRefs[i][side]=snapshot(reference);
-         sequence.misses=0;
-         const c=sequence.signalClump;
-         if(c){
-           c.end=i;
-           if(side==='buy'){
-             if(C[i]<c.price){c.price=C[i];c.priceDay=i}
-             if(G[i]<=c.fg){c.fg=G[i];c.fgDay=i}
-           }else{
-             if(C[i]>c.price){c.price=C[i];c.priceDay=i}
-             if(G[i]>=c.fg){c.fg=G[i];c.fgDay=i}
-           }
-         }
-       }else{
-         sequence.misses++;
-         if(sequence.misses>=7)sequence=null;
-       }
-     }else if(qualifies){
-       if(continuingPending){
-         // Day two: confirm against exactly the same historical clump.
-         add(i,side==='buy'?'dbuy':'dsell');
-         divergenceRefs[i]=divergenceRefs[i]||{};
-         divergenceRefs[i][side]=snapshot(reference);
-         sequence={reference:snapshot(reference),
-           previous:previous?snapshot(previous):null,misses:0,start:pending.day,
-           signalClump:{
-             start:pending.day,end:i,
-             price:side==='buy'?Math.min(C[pending.day],C[i]):Math.max(C[pending.day],C[i]),
-             fg:side==='buy'?Math.min(G[pending.day],G[i]):Math.max(G[pending.day],G[i]),
-             priceDay:(side==='buy'?C[pending.day]<=C[i]:C[pending.day]>=C[i])?pending.day:i,
-             fgDay:(side==='buy'?G[pending.day]<=G[i]:G[pending.day]>=G[i])?pending.day:i
-           }};
-         blockedUntil=-1;
-         pending=null;
-       }else{
-         // Day one: candidate only; no divergence signal yet.
-         pending={day:i,reference:snapshot(reference),
-           previous:previous?snapshot(previous):null};
-       }
-     }else pending=null;
-     // Display-only notices: never change reference selection or signal rules.
-     if(priorDisplayed&&(!reference||reference.start!==priorDisplayed.start)){
-       const old=priorDisplayed;
-       const expiry=new Date(at(old.end)+'T00:00:00Z');expiry.setUTCMonth(expiry.getUTCMonth()+18);
-       const reason=
-         Date.parse(at(i)+'T00:00:00Z')>=expiry.getTime()?'expired':
-         reference&&reference.start>old.start&&better(reference,old)?'price':null;
-       if(reason&&(!notice||notice.day!==i)&&(!notice||notice.resolved||!reference)){
-         notice={day:i,side,kind:'reference',reason,oldReference:snapshot(old)};
-         invalidationHistory[side].push(notice);
-       }
-     }
-     priorDisplayed=reference?snapshot(reference):null;
-     if(notice){
-       if(divergenceRefs[i]?.[side])notice=null;
-       else {
-         notice.resolved=!!reference;
-         if(notice.resolved&&notice.replacedDay==null)notice.replacedDay=i;
-         if(!notice.resolved)delete notice.replacedDay;
-         if(notice.resolved&&!visibleNotice(notice,i))notice=null;
-       }
-     }
-     invalidationStatus[side]=visibleNotice(notice,i);
-     // Display only: a failed second reading, not a reference invalidation.
-     if(divergenceRefs[i]?.[side]||invalidationStatus[side])confirmationFailure=null;
-     else if(attempted&&good(i)&&!qualifies&&reference&&!pending)confirmationFailure={day:i,kind:'confirmationFailure'};
-     if(confirmationFailure&&i-confirmationFailure.day>=3)confirmationFailure=null;
-     confirmationFailureStatus[side]=confirmationFailure;
-     // The panel uses exactly the reference used to test this completed day.
-     if(side==='buy'&&reference){
-       buySetupState[i]={reference:snapshot(reference),newest:snapshot(winner),
-         previous:previous?snapshot(previous):null,closed:i>=ends.get(winnerK)+7,
-         newerSell:false,expired:false,priceThreshold,secondary:null,
-         eligible:true,pendingConfirmation:!!pending&&pending.day===i};
-     }
-     if(side==='buy'&&!reference)buySetupState[i]=null;
-     if(side==='sell'&&!reference)sellSetupState[i]=null;
-     if(side==='sell'&&reference){
-       sellSetupState[i]={reference:snapshot(reference),newest:winner?snapshot(winner):null,
-         previous:previous?snapshot(previous):null,closed:winnerK>=0&&i>=ends.get(winnerK)+7,
-         expired:false,priceThreshold,eligible:true,allowed:!!allowed[i],pendingConfirmation:!!pending&&pending.day===i};
-     }
-     // Display-only snapshot of an active confirmed divergence, including short gaps.
-     activeDivergenceState[side]=sequence?{reference:snapshot(sequence.reference),lastSignalDay:sequence.signalClump.end}:null;
-     // Consume today's strong signal AFTER evaluating divergence.
-     if(days.has(i)){
-       let k=-1;
-       for(let j=0;j<refs[side].length;j++)if(refs[side][j].start<=i&&refs[side][j].end>=i){k=j;break}
-       if(k>=0){
-         let r=live.get(k);
-         if(!r){
-           const source=Array.from({length:i-refs[side][k].members[0]+1},(_,offset)=>refs[side][k].members[0]+offset).filter(good);
-           let priceDay=source[0],fgDay=source[0];
-           for(const d of source){
-             if(side==='buy'?C[d]<C[priceDay]:C[d]>C[priceDay])priceDay=d;
-             if(side==='buy'?G[d]<G[fgDay]:G[d]>G[fgDay])fgDay=d;
-           }
-           r={start:refs[side][k].start,end:i,price:C[priceDay],fg:G[fgDay],priceDay,fgDay,
-             signalType:signalAt.get(priceDay)};
-           live.set(k,r);
-         }else{
-           for(let d=r.end+1;d<=i;d++){
-             if(!good(d))continue;
-             if(side==='buy'?C[d]<r.price:C[d]>r.price){r.price=C[d];r.priceDay=d;r.signalType=signalAt.get(d)||(side==='buy'?'sbuy':'ssell')}
-             if(side==='buy'?G[d]<=r.fg:G[d]>=r.fg){r.fg=G[d];r.fgDay=d}
-           }
-           r.end=i;
-         }
-       }
-     }
-     // Refresh the displayed reference after a Strong signal extends its own
-     // clump, so the newly observed extreme appears without a false notice.
-     if(extendsReference&&!sequence&&blockedUntil<0){
-       const updated=[...live.values()].find(r=>r.start===reference.start);
-       if(updated){
-         const state=side==='buy'?buySetupState[i]:sellSetupState[i];
-         if(state){state.reference=snapshot(updated);state.newest=snapshot(updated);
-           state.priceThreshold=side==='buy'?updated.price*.95:updated.price*1.05;}
-         priorDisplayed=snapshot(updated);
-       }
-     }
-     // Show the newly qualifying reference on the invalidation day itself.
-     if(blockedUntil===i&&!sequence){
-       const replacement=[...live.values()].filter(r=>r.start>blockedUntil&&r.start<=i)
-         .reduce((best,r)=>better(r,best)?r:best,null);
-       if(replacement){
-         const state={reference:snapshot(replacement),newest:snapshot(replacement),
-           previous:null,closed:false,expired:false,
-           priceThreshold:side==='buy'?replacement.price*.95:replacement.price*1.05,
-           eligible:true,pendingConfirmation:false,allowed:!!allowed[i]};
-         if(side==='buy')buySetupState[i]=state;else sellSetupState[i]=state;
-         // The new signal clump can qualify on the invalidation day itself.
-         if(notice){notice.resolved=true;notice.replacedDay??=i;invalidationStatus[side]=visibleNotice(notice,i)}
-         priorDisplayed=snapshot(replacement);
-       }
-     }
-   }
- }
- D.divergenceActiveState=activeDivergenceState;
- D.divergenceInvalidationStatus=invalidationStatus;
- D.divergenceConfirmationFailureStatus=confirmationFailureStatus;
- D.divergenceInvalidationHistory=invalidationHistory;
- D.sellFGStreak=sellFGStreak;
- D.buySetupState=buySetupState;
- D.sellSetupState=sellSetupState;
- sig.sort((a,b)=>a[0]-b[0]);
- 
-// Independent multi-reference divergence engine. Each eligible historical clump
-// has its own confirmation and continuation state; never collapse to one winner.
-(function computeMultipleReferences(){
- const types={buy:new Set(['buy','sbuy']),sell:new Set(['sell','ssell'])};
- let primary=sig.filter(([i,t])=>types.buy.has(t)||types.sell.has(t));
- const groups={buy:[],sell:[]};
- function buildGroups(side){
-  groups[side]=[];
-  const regular=side==='buy'?'buy':'sell', strongType=side==='buy'?'sbuy':'ssell';
-  const days=primary.filter(([,t])=>t===regular||t===strongType);
-  let members=[];
-  const flush=()=>{
-   if(!members.length)return;
-   const firstStrong=members.find(([d,t])=>t===strongType);
-   if(firstStrong){
-    const start=firstStrong[0],end=members[members.length-1][0];
-    let priceDay=members[0][0],fgDay=priceDay;
-    for(const [d] of members){
-     if(side==='buy'?C[d]<C[priceDay]:C[d]>C[priceDay])priceDay=d;
-     if(side==='buy'?G[d]<G[fgDay]:G[d]>G[fgDay])fgDay=d;
+function runUnified({C,G,raw,sellAllowed,start},n=C.length,trace=false){
+ const priority="universal",sides=["sell","buy"],day=86400000,t0=Date.parse(start+"T00:00:00Z"),date=i=>new Date(t0+i*day).toISOString().slice(0,10),good=i=>Number.isFinite(C[i])&&Number.isFinite(G[i]),better=(a,b,s)=>s==="buy"?a<b:a>b;
+ const expires=Array.from({length:n},(_,i)=>{let d=new Date(t0+i*day);d.setUTCMonth(d.getUTCMonth()+18);return Math.round((d.getTime()-t0)/day)});
+ const method="B";
+ const state=Object.fromEntries(sides.map(s=>[s,{refs:[],cl:null,next:0,divRows:[]}]));let lastSell=-Infinity;const out=[],events=[],clumps=[],dailyState=[];let counts={};
+ const log=(i,s,event,extra={})=>{counts[event]=(counts[event]||0)+1;if(trace)events.push({date:date(i),side:s,event,...extra})};
+ const extend=(r,j,s)=>{if(Number.isFinite(C[j])&&better(C[j],r.price,s)){r.price=C[j];r.priceDay=j;}if(Number.isFinite(G[j])&&better(G[j],r.fg,s)){r.fg=G[j];r.fgDay=j;}};
+ const point=(i,id)=>({id,start:i,end:i,price:C[i],fg:G[i],priceDay:i,fgDay:i});
+ const ref=r=>({r:{...r},streak:0,pending:null,frozen:null});
+ // A match's validity is evaluated against the original F&G snapshot, only while its reference window is open.
+ const retire=(st,removed,i,reason)=>{const ids=new Set(removed.map(q=>q.r.id));for(const row of st.divRows)for(const m of row.refs){if(ids.has(m.id)&&m.windowClosedDay==null&&!m.invalid){m.windowClosedDay=i;m.windowCloseReason=reason;}}};
+ const publish=(st,cl,i,s,replace)=>{let q=st.refs.find(q=>q.r.id===cl.id);if(!q){q=ref(cl.ext);st.refs.push(q)}else q.r={...cl.ext};if(replace){const removed=st.refs.filter(v=>v!==q&&v.r.start<q.r.start&&better(q.r.price,v.r.price,s));if(removed.length)log(i,s,'price_replace',{removed:removed.map(v=>date(v.r.start)).join('|'),reference:date(q.r.start)});retire(st,removed,i,"price_replace");st.refs=st.refs.filter(v=>!removed.includes(v));}return q;};
+ const record=(cl,s,i,reason)=>{if(trace)clumps.push({id:s+":"+cl.id,side:s,start:cl.first,lastSignal:cl.last,completedDay:i,completionReason:reason,containsStrong:cl.strong,containsDivergence:cl.divRows.some(r=>r.refs.some(q=>!q.invalid)),containsHistoricalDivergence:cl.div,divergenceRows:cl.divRows,qualified:cl.qual,protected:cl.protect,oppositeInvalidatedDay:cl.oppositeInvalidatedDay??null,rows:cl.rows.slice(),extremes:{...cl.ext}});};
+ const close=(st,s,i)=>{const cl=st.cl;if(!cl)return;if(cl.div){if(cl.oppositeInvalidatedDay==null)publish(st,cl,i,s,cl.strong);log(i,s,'div_clump_complete',{start:date(cl.first),last:date(cl.last),strong:cl.strong,price:cl.ext.price,fg:cl.ext.fg});}else if(cl.qual&&cl.oppositeInvalidatedDay==null)publish(st,cl,i,s,true);for(const q of st.refs){q.frozen=null;q.pending=null;q.streak=0;}record(cl,s,i,"seven_days");st.cl=null;};
+ const reset=(st,i,s)=>{if(st.refs.length)log(i,s,'opposite_reset');retire(st,st.refs,i,'opposite_reset');st.refs=[];if(st.cl&&st.cl.oppositeInvalidatedDay==null)st.cl.oppositeInvalidatedDay=i;};
+ for(let i=0;i<n;i++){
+  const daily=[],view={};
+  const buyRaw=raw[i].buy&&i-lastSell>60?raw[i].buy:null;if(buyRaw)reset(state.sell,i,'sell');
+  for(const s of sides){const st=state[s];let cl=st.cl;const ordinary=s==='buy'?(i-lastSell>60?raw[i].buy:null):raw[i].sell;const gate=s==='buy'?i-lastSell>60:sellAllowed[i];
+   const expired=st.refs.filter(q=>i>=expires[q.r.end]);retire(st,expired,i,"expiration");st.refs=st.refs.filter(q=>!expired.includes(q));
+   const broken=st.refs.filter(q=>Number.isFinite(G[i])&&better(G[i],(q.frozen||q.r).fg,s)&&!(cl&&cl.id===q.r.id&&!q.frozen));
+   let invalidated=false;
+   if(Number.isFinite(G[i]))for(const row of st.divRows)for(const q of row.refs)if(!q.invalid&&q.windowClosedDay==null&&better(G[i],q.fg,s)){q.invalid=true;q.invalidatedDay=i;q.windowClosedDay=i;q.windowCloseReason='fg_invalidate';if(cl&&cl.divRows.includes(row))invalidated=true;log(i,s,'div_match_invalidated',{signalDay:date(row.day),reference:date(q.start)});}
+   if(invalidated){if(cl.oppositeInvalidatedDay==null){const removed=st.refs.filter(q=>q.r.id!==cl.id);retire(st,removed,i,'fg_promote');const own=st.refs.find(q=>q.r.id===cl.id);st.refs=[own||ref(cl.ext)];cl.reset=true;}log(i,s,'fg_promote',{start:date(cl.first),lastSignal:date(cl.last),invalidatedRows:cl.divRows.filter(r=>!r.refs.some(q=>!q.invalid)).map(r=>r.day)});}
+   else if(broken.length){retire(st,broken,i,'fg_invalidate');st.refs=st.refs.filter(q=>!broken.includes(q));log(i,s,'fg_invalidate',{count:broken.length});}
+   const pending=[],confirmed=[],eligible=[],protectionEligible=[],rawMatches=[];
+   const blocked=!!ordinary&&(ordinary==="s"+s||priority==="universal"||(priority==="conditional"&&!!cl?.div));
+   for(const q of st.refs){const r=q.frozen||q.pending||q.r;if(r.start>=i||invalidated)continue;const readings=good(i)&&(s==='buy'?C[i]<=r.price*.95&&G[i]>=r.fg+5:C[i]>=r.price*1.05&&G[i]<=r.fg-5);if(readings)rawMatches.push(q);const ok=gate&&readings;if(ok)eligible.push(q);const protects=gate&&good(i)&&(s==='buy'?C[i]<=r.price&&G[i]>=r.fg+5:C[i]>=r.price&&G[i]<=r.fg-5);if(protects&&q.r.id!==cl?.id)protectionEligible.push(q);if(ok&&!blocked){q.streak++;if(q.streak===1){q.pending={...r};pending.push(q);}else{if(!q.frozen)q.frozen={...r};confirmed.push(q);}}else{q.streak=0;q.pending=null;}}
+   const typ=blocked?ordinary:confirmed.length?'d'+s:ordinary;
+   if(blocked&&eligible.length)log(i,s,"priority_blocks_qualifying_day",{priority,ordinary,alreadyDiv:!!cl?.div,refs:eligible.map(q=>date(q.r.start))});
+   if(typ&&!cl){cl={id:++st.next,first:i,last:i,qual:false,strong:false,div:false,protect:false,parents:new Set(),divRows:[],ext:point(i,st.next),rows:[],reset:false};st.cl=cl;}
+   if(cl){
+    if(protectionEligible.length){if(!cl.protect)log(i,s,'protect_start');cl.protect=true;}
+    if(method==='A'&&!cl.div&&cl.protect&&!pending.length&&!confirmed.length){cl.protect=false;log(i,s,'protect_release');}
+    if(typ){cl.rows.push([i,typ]);if(typ==='s'+s)cl.strong=true;const prev=cl.last;cl.last=i;for(let j=prev+1;j<=i;j++)extend(cl.ext,j,s);extend(cl.ext,i,s);cl.ext.end=i;
+      if(typ==='d'+s){if(!cl.div){cl.div=true;log(i,s,'classify_div',{start:date(cl.first)});}cl.qual=true;const row={day:i,refs:confirmed.map(q=>({...(q.frozen||q.r),invalid:false,windowClosedDay:null,windowCloseReason:null}))};cl.divRows.push(row);st.divRows.push(row);for(const q of confirmed)cl.parents.add(q.r.id);}
+      if(typ==='s'+s)cl.qual=true;
     }
-    groups[side].push({start,end,lastSignal:end,price:C[priceDay],fg:G[fgDay],priceDay,fgDay,signalType:primary.find(([d])=>d===priceDay)?.[1],members:members.map(([d])=>d)});
+    if(cl.oppositeInvalidatedDay==null&&cl.qual&&typ)publish(st,cl,i,s,!cl.div&&!cl.protect);
+    if(method==='A'&&cl.oppositeInvalidatedDay==null&&cl.qual&&!cl.div&&!cl.protect&&!typ)publish(st,cl,i,s,true);
+    if(i-cl.last===7)close(st,s,i);
    }
-  };
-  for(const entry of days){
-   if(members.length&&entry[0]-members[members.length-1][0]>=8){flush();members=[]}
-   members.push(entry);
-  }
-  flush();
- }
- buildGroups('sell');
- const completedByFG={buy:[],sell:[]};
- const all={buy:[],sell:[]},hits={},daily={},setups={buy:[],sell:[]},active={buy:null,sell:null};
- const dateTime=i=>Date.parse(at(i)+'T00:00:00Z');
- const expires=(r,i)=>{const d=new Date(at(r.end)+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+18);return dateTime(i)>=d.getTime()};
- const snap=r=>({start:r.start,end:r.end,price:r.price,fg:r.fg,priceDay:r.priceDay,fgDay:r.fgDay,signalType:r.signalType});
- const valid=(r,i)=>r.start<i&&!expires(r,i);
- const better=(a,b,side)=>side==='buy'?a.price<b.price:a.price>b.price;
- const priceTest=(r,i,side)=>side==='buy'?C[i]<=r.price*.95:C[i]>=r.price*1.05;
- const fgTest=(r,i,side)=>side==='buy'?G[i]>=r.fg+5:G[i]<=r.fg-5;
- const compare=(a,b,side)=>side==='buy'?a.price-b.price:b.price-a.price;
- // Run SELL first, so the original BUY restriction can see confirmed SELL divergences.
- for(const side of ['sell','buy']){
-  let next=0,live=[],oppositeSeen=-1,notice=null,failure=null;
-  const emit=(day,kind,reason,extra={})=>{notice={day,side,kind,reason,...extra};D.divergenceInvalidationHistory[side].push(notice)};
-  D.divergenceInvalidationHistory[side]=[];
-  const other=side==='buy'?'sell':'buy';
-  const oppositeDays=new Set(primary.filter(([,t])=>types[other].has(t)).map(([i])=>i));
-  // A confirmed divergence SELL also blocks BUY references; confirmed BUY
-  // signals invalidate SELL references. Never resurrect invalidated references.
-  if(side==='buy'){
-   for(const [day,bySide] of Object.entries(hits))if(bySide.sell)oppositeDays.add(+day);
-   buildGroups('buy');
-  }
-  let lastOpposite=-Infinity;
-  for(let i=0;i<n;i++){
-   // Opposing primary signals invalidate all previous same-side references.
-   if(oppositeDays.has(i)){lastOpposite=i;if(live.length)emit(i,live.some(q=>q.sequence)?'divergence':'reference',side==='buy'?'sellSignal':'buySignal');live=[];oppositeSeen=i}
-   const expired=live.filter(q=>expires(q.ref,i));
-   live=live.filter(q=>!expires(q.ref,i));
-   if(expired.length)emit(i,'reference','expired',{others:live.length>0});
-   // Price-extreme invalidation and strict sentiment breaks are evaluated per clump.
-   for(const q of live){
-    if(!Number.isFinite(G[i]))continue;
-    const developing=primary.some(([d,t])=>d===i&&types[side].has(t)&&groups[side].some(g=>g.start===q.ref.start&&i>=g.start&&i<=g.end));
-    // An active divergence must also respect the frozen reference's F&G
-    // invalidation threshold, not just the evolving clump's threshold.
-    const broken=side==='buy'?G[i]<(q.sequence?.fg??q.ref.fg):G[i]>(q.sequence?.fg??q.ref.fg);
-    if(!developing&&broken){
-     // F&G invalidation immediately promotes and replaces references.
-     // The invalidating day's price/F&G belongs to that replacement,
-     // matching the original single-reference calculation.
-     if(q.sequence&&q.divClump){
-      const replacement={...q.divClump,end:i};
-      if(better({price:C[i]},replacement,side)){replacement.price=C[i];replacement.priceDay=i}
-      if(side==='buy'?G[i]<=replacement.fg:G[i]>=replacement.fg){replacement.fg=G[i];replacement.fgDay=i}
-      q.replacement=replacement;
-      completedByFG[side].push({day:i,start:q.divClump.start,lastSignal:q.divClump.end});
-     }
-     q.invalid=true;
-    }
-   }
-   const replacements=live.filter(q=>q.invalid&&q.replacement).map(q=>({ref:q.replacement,streak:0,misses:0,sequence:null,divClump:null}));
-   if(live.some(q=>q.invalid))emit(i,replacements.length?'divergence':'reference','fg',{resolved:replacements.length>0,others:!replacements.length&&live.some(q=>!q.invalid)});
-   live=replacements.length ? replacements.sort((a,b)=>compare(a.ref,b.ref,side)).slice(0,1) : live.filter(q=>!q.invalid);
-   const eligible=live.filter(q=>valid(q.ref,i));
-   const confirmed=[], promoted=[];
-   let ended=false,failed=false;
-   for(const q of eligible){
-    const r=q.sequence||q.ref;
-    const priceOK=good(i)&&priceTest(r,i,side);
-    const readingsOK=priceOK&&fgTest(r,i,side);
-    const gate=side==='buy'?i-lastOpposite>60:allowed[i];
-    if(readingsOK&&!gate){(D.divergenceBlocked??={buy:[],sell:[]})[side][i]=true;}
-    const ok=readingsOK&&gate;
-    if(ok){q.streak++;q.misses=0;if(q.streak>=2){
-      if(!q.sequence){q.sequence=snap(q.ref);q.divClump={start:i-1,end:i,price:side==='buy'?Math.min(C[i-1],C[i]):Math.max(C[i-1],C[i]),fg:side==='buy'?Math.min(G[i-1],G[i]):Math.max(G[i-1],G[i]),priceDay:(side==='buy'?C[i-1]<=C[i]:C[i-1]>=C[i])?i-1:i,fgDay:(side==='buy'?G[i-1]<=G[i]:G[i-1]>=G[i])?i-1:i,signalType:side==='buy'?'dbuy':'dsell'};}
-      else if(q.divClump){const d=q.divClump;d.end=i;if(better({price:C[i]},d,side)){d.price=C[i];d.priceDay=i}if(side==='buy'?G[i]<d.fg:G[i]>d.fg){d.fg=G[i];d.fgDay=i}}
-      confirmed.push(q)}}
-    else {if(q.streak===1&&!q.sequence&&good(i))failed=true;q.streak=0;if(q.sequence&&++q.misses>=7){
-      ended=true;
-      // Seven days without a signal ends continuation, NOT the reference.
-      // Normal completion adds a reference without replacing existing ones.
-      if(q.divClump)promoted.push({...q.divClump});
-      q.sequence=null;q.divClump=null;
-     }}
-   }
-   for(const ref of promoted){
-    if(!live.some(q=>q.ref.start===ref.start&&q.ref.signalType===ref.signalType))live.push({ref,streak:0,misses:0,sequence:null,divClump:null});
-   }
-   if(confirmed.length){
-    const chosen=confirmed.slice().sort((a,b)=>(Math.abs((C[i]-b.ref.price)/b.ref.price)-Math.abs((C[i]-a.ref.price)/a.ref.price))||a.ref.start-b.ref.start)[0];
-    const refs=confirmed.slice().sort((a,b)=>Math.abs((C[i]-b.ref.price)/b.ref.price)-Math.abs((C[i]-a.ref.price)/a.ref.price)).map(q=>snap(q.sequence||q.ref));
-    (hits[i]??={})[side]=refs;
-    (daily[i]??={})[side]=snap(chosen.sequence||chosen.ref);
-    active[side]={reference:snap(chosen.sequence||chosen.ref),references:refs,lastSignalDay:i};
-   }
-   if(next<groups[side].length&&groups[side][next].start===i){
-    const g=groups[side][next++];
-    // Existing eligible references have already been checked for today's divergence.
-    // More extreme newer clumps invalidate older clumps of the same side.
-    const initial=g.members.filter(d=>d<=i);
-    let priceDay=initial[0],fgDay=initial[0];
-    for(const d of initial){if(better({price:C[d]},{price:C[priceDay]},side))priceDay=d;if(side==='buy'?G[d]<G[fgDay]:G[d]>G[fgDay])fgDay=d}
-    const fresh={ref:{start:i,end:i,price:C[priceDay],fg:G[fgDay],priceDay,fgDay,signalType:primary.find(([d])=>d===priceDay)?.[1]||g.signalType},streak:0,misses:0,sequence:null};
-    if(live.some(q=>better(fresh.ref,q.ref,side)))emit(i,'reference','price',{resolved:true});
-    live=live.filter(q=>!better(fresh.ref,q.ref,side));
-    live.push(fresh);
-   }
-   // Keep developing clump values current without replacing its identity.
-   for(const q of live){
-    const g=groups[side].find(g=>g.start===q.ref.start);
-    if(g&&i<=g.end&&i>=g.start){
-     const days=Array.from({length:i-g.start+1},(_,offset)=>g.start+offset).filter(good);
-     if(days.length){let r=snap(q.ref);for(const d of days){
-      if(better({price:C[d]},r,side)){r.price=C[d];r.priceDay=d;r.signalType=primary.find(([day])=>day===d)?.[1]||g.signalType}
-      if(side==='buy'?G[d]<r.fg:G[d]>r.fg){r.fg=G[d];r.fgDay=d}
-     }r.end=i;q.ref=r}
-    }
-   }
-   // Updated extremes from a developing clump can replace older references.
-   const current=live.find(q=>q.ref.start<=i&&q.ref.end===i&&
-     groups[side].some(g=>g.start===q.ref.start&&g.members.includes(i)));
-   if(current&&primary.some(([d,t])=>d===i&&types[side].has(t))){
-     if(live.some(q=>q!==current&&q.ref.start<current.ref.start&&better(current.ref,q.ref,side)))emit(i,'reference','price',{resolved:true});
-     live=live.filter(q=>q===current||q.ref.start>=current.ref.start||!better(current.ref,q.ref,side));
-   }
-   // A retired parent must never reappear in the eligible pool.
-   live=live.filter(q=>!q.retired);
-   // Active divergence state is a CURRENT snapshot, not the last divergence
-   // ever confirmed. Clear it after invalidation, expiration, opposing
-   // signals, or seven signal-free days so the dashboard cannot resurrect
-   // historical SELL (or BUY) clumps after their eligibility has ended.
-   const ongoing=live.filter(q=>q.sequence&&q.misses<7&&valid(q.ref,i));
-   if(ongoing.length){
-     const ranked=ongoing.slice().sort((a,b)=>
-       Math.abs((C[i]-b.sequence.price)/b.sequence.price)-
-       Math.abs((C[i]-a.sequence.price)/a.sequence.price));
-     active[side]={reference:snap(ranked[0].sequence),
-       references:ranked.map(q=>snap(q.sequence)),
-       lastSignalDay:Math.max(...ranked.map(q=>q.divClump?.end??-1))};
-   }else active[side]=null;
-   // Display the easiest 5% BTC threshold from each eligible divergence
-   // reference clump, paired with that same clump's F&G requirement.
-   const withRequirements=q=>{
-     const r=snap(q.ref);
-     return {...r,requiredBTC:side==='buy'?r.price*.95:r.price*1.05};
-   };
-   // BUY: highest permitted open is easiest; SELL: lowest required open.
-   const easiest=(a,b)=>side==='buy'?b.requiredBTC-a.requiredBTC:a.requiredBTC-b.requiredBTC;
-   const sorted=live.filter(q=>valid(q.ref,i)).map(withRequirements).sort(easiest);
-   if(ended&&!ongoing.length&&(!notice||notice.day!==i))emit(i,'ended','ended',{others:sorted.length>0});
-   if(notice&&i-notice.day>=3)notice=null;
-   if(notice&&!notice.resolved&&!notice.others&&notice.kind!=='ended'&&sorted.length){notice.resolved=true;notice.replacedDay=i;}
-   if(failed&&!confirmed.length&&(!notice||notice.day<i)){notice=null;failure={day:i,kind:'confirmationFailure'};}
-   const hasPending=live.some(q=>q.streak===1&&valid(q.ref,i));
-   if(confirmed.length||hasPending){if(notice?.day!==i)notice=null;failure=null;}
-   if(notice||(failure&&i-failure.day>=3))failure=null;
-   D.divergenceInvalidationStatus[side]=notice;
-   D.divergenceConfirmationFailureStatus[side]=failure;
-   const r=sorted[0];
-   const pendingRefs=live.filter(q=>q.streak===1&&valid(q.ref,i)).map(withRequirements).sort(easiest);
-   setups[side][i]=r?{reference:r,references:sorted,pendingReferences:pendingRefs,eligible:true,allowed:!!allowed[i],pendingConfirmation:pendingRefs.length>0,priceThreshold:r.requiredBTC}:null;
-   (daily[i]??={})[side]??=null;
-   (D.allEligibleRefs??=[])[i]??={};D.allEligibleRefs[i][side]=sorted;
-  }
- }
- // Replace single-reference divergence results, preserving all ordinary signals.
- sig.splice(0,sig.length,...primary);
- for(const [i,bySide] of Object.entries(hits))for(const side of Object.keys(bySide))sig.push([+i,side==='buy'?'dbuy':'dsell']);
- sig.sort((a,b)=>a[0]-b[0]);
- D.divergenceRefs=daily;
- D.divergenceRefMatches=hits;
- D.completedByFG=completedByFG;
- D.buySetupState=setups.buy;D.sellSetupState=setups.sell;
- D.divergenceActiveState=active;
-})();
+   if(trace)view[s]={signal:typ||null,clumpId:typ&&cl?s+":"+cl.id:null,ordinary:ordinary||null,divergencePending:!blocked&&pending.length>0&&!typ,blockedDivergence:!gate&&rawMatches.length>0,priorityBlocked:blocked&&eligible.length>0,pendingRefs:!blocked&&pending.length>0&&!typ?pending.filter(q=>q.pending).map(q=>({...q.pending})):[],protected:!!st.cl?.protect,clumpDivergence:!!cl?.divRows.some(r=>r.refs.some(q=>!q.invalid)),refs:st.refs.map(q=>({...q.r})),matches:typ==='d'+s?confirmed.map(q=>({...q.frozen||q.r})):[]};
+   if(typ&&trace)log(i,s,'signal',{type:typ,refs:confirmed.map(q=>({start:date(q.r.start),price:(q.frozen||q.r).price,fg:(q.frozen||q.r).fg})),clumpStart:date(cl?.first??i)});
+   if(typ){daily.push(typ);if(s==='sell'){lastSell=i;reset(state.buy,i,'buy');}else reset(state.sell,i,'sell');}
+  }out.push(daily.sort().join('|'));if(trace)dailyState.push(view);
+ }if(trace)for(const s of sides){const cl=state[s].cl;if(cl)record(cl,s,null,"developing");}for(const c of clumps)c.containsDivergence=c.divergenceRows.some(r=>r.refs.some(q=>!q.invalid));return {out,events,counts,clumps,dailyState};
+}
 
-D.s=sig;D.rej=rejected;
+
+ const raw=Array.from({length:n},()=>({}));for(const [i,t] of sig)raw[i][t.endsWith('buy')?'buy':'sell']=t;
+ const result=runUnified({C,G,raw,sellAllowed:allowed,start:D.start},n,true);
+ D.s=result.out.flatMap((t,i)=>t?t.split('|').map(v=>[i,v]):[]);
+ D.signalClumps=result.clumps;D.signalClumpIds=Array(n).fill(null);
+ for(const c of result.clumps)for(const [i,t] of c.rows)D.signalClumpIds[i]=c.id;
+ const events=result.events, dateIndex=d=>Math.round((Date.parse(d+'T00:00:00Z')-t0)/day);
+ const typeAt=new Map(D.s);const formatRef=(r,side)=>({...r,signalType:typeAt.get(r.priceDay)||(side==='buy'?'sbuy':'ssell'),requiredBTC:r.price*(side==='buy'?.95:1.05),requiredFG:r.fg+(side==='buy'?5:-5)});
+ D.divergenceRefs={};D.divergenceRefMatches={};D.divergenceActiveState={buy:null,sell:null};D.divergenceInvalidationStatus={buy:null,sell:null};D.divergenceConfirmationFailureStatus={buy:null,sell:null};D.divergenceInvalidationHistory={buy:[],sell:[]};D.allEligibleRefs=[];D.completedByFG={buy:[],sell:[]};D.divergenceBlocked={buy:[],sell:[]};D.priorityBlocked={buy:[],sell:[]};D.sellFGStreak=sellFGStreak;D.buySetupState=[];D.sellSetupState=[];D.rej=[];
+ for(let i=0;i<n;i++){
+   const view=result.dailyState[i];D.allEligibleRefs[i]={};
+   for(const side of ['buy','sell']){
+     const v=view[side];const easiest=(a,b)=>side==='buy'?b.price-a.price:a.price-b.price;
+     // A signal-day snapshot precedes any opposite-side reset later that day.
+     const opposite=view[side==='buy'?'sell':'buy'].signal;
+     const refs=opposite?[]:v.refs.map(r=>formatRef(r,side)).sort(easiest);
+     const pending=opposite?[]:v.pendingRefs.map(r=>formatRef(r,side)).sort(easiest);
+     const matches=v.matches.map(r=>formatRef(r,side)).sort((a,b)=>side==='buy'?b.price-a.price:a.price-b.price);
+     D.divergenceBlocked[side][i]=v.blockedDivergence;D.priorityBlocked[side][i]=v.priorityBlocked;
+     if(matches.length){(D.divergenceRefMatches[i]??={})[side]=matches;(D.divergenceRefs[i]??={})[side]=matches[0]}
+     const r=refs[0];const st=r?{reference:r,references:refs,pendingReferences:pending,eligible:true,allowed:side==='sell'?allowed[i]:!D.s.some(([j,t])=>j<i&&j>=i-60&&t.endsWith('sell')),pendingConfirmation:pending.length>0,priceThreshold:r.requiredBTC}:null;
+     (side==='buy'?D.buySetupState:D.sellSetupState)[i]=st;D.allEligibleRefs[i][side]=refs;
+   }
+   if(raw[i].buy&&!view.buy.signal)D.rej.push(i);
+ }
+ // Preserve the original reference snapshots for chart inspection; use final validity only to classify clumps.
+ D.invalidatedDivergenceDays={};for(const c of result.clumps)for(const row of c.divergenceRows){if(row.refs.every(r=>r.invalid))D.invalidatedDivergenceDays[row.day]=true;}
+ for(const side of ['buy','sell']){
+   const history=D.divergenceInvalidationHistory[side];
+   for(const e of events.filter(e=>e.side===side)){
+     const i=dateIndex(e.date);let notice=null;
+     if(e.event==='price_replace')notice={day:i,side,kind:'reference',reason:'price',resolved:true,replacedDay:i};
+     if(e.event==='opposite_reset')notice={day:i,side,kind:'reference',reason:side==='buy'?'sellSignal':'buySignal'};
+     if(e.event==='fg_invalidate'||e.event==='fg_promote')notice={day:i,side,kind:'reference',reason:'fg',resolved:e.event==='fg_promote'};
+     if(e.event==='div_match_invalidated'&&D.invalidatedDivergenceDays[dateIndex(e.signalDay)])notice={day:i,side,kind:'divergence',reason:'fg'};
+     if(notice)history.push(notice);
+   }
+   const last=history.at(-1);D.divergenceInvalidationStatus[side]=last&&n-1-last.day<3?last:null;
+   const developing=result.clumps.find(c=>c.side===side&&c.completedDay===null&&c.qualified);
+   if(developing){const row=developing.divergenceRows.filter(row=>row.refs.some(r=>!r.invalid&&r.windowClosedDay==null)).at(-1);if(row){const refs=row.refs.filter(r=>!r.invalid&&r.windowClosedDay==null).map(r=>formatRef(r,side)).sort((a,b)=>side==='buy'?b.price-a.price:a.price-b.price);D.divergenceActiveState[side]={reference:refs[0],references:refs,lastSignalDay:row.day}}}
+ }
+ D.strongClumps={buy:[],sell:[]};for(const c of result.clumps.filter(c=>c.qualified))D.strongClumps[c.side].push(formatRef(c.extremes,c.side));
+
 })();
 
 const N=D.c.length,C=D.c,G=D.g;
@@ -1254,51 +805,57 @@ function historicalSignalNotice(last){
   for(const t of ended){
    const side=t.endsWith('buy')?'buy':'sell',div=t.startsWith('d');
    const event=div&&(D.divergenceInvalidationHistory?.[side]||[]).find(e=>e.day===i&&e.kind==='divergence');
-   if(newActivity&&!event)continue;
+   if(newActivity&&!event&&!(div&&now.types.some(p=>!p.startsWith('d'))))continue;
    const refs=D.divergenceRefMatches?.[i-1]?.[side]||[];
    const thresholdFailed=div&&refs.length>0&&refs.every(r=>side==='buy'?C[i]>r.price*.95||G[i]<r.fg+5:C[i]<r.price*1.05||G[i]>r.fg-5);
-   candidates.push({type:t,day:i,kind:event?'invalidated':'ended',detail:event?invalidationReason(side,event.reason):thresholdFailed?'Required 5% divergence thresholds no longer met.':''});
+   candidates.push({type:t,day:i,kind:event?'invalidated':div&&now.types.some(p=>!p.startsWith('d'))?'interrupted':'ended',detail:event?invalidationReason(side,event.reason):div&&now.types.some(p=>!p.startsWith('d'))?'A higher-priority signal interrupted the divergence.':thresholdFailed?'Required 5% divergence thresholds no longer met.':''});
   }
   if(candidates.length)notice=candidates.find(n=>n.kind==='invalidated')||candidates[0];
   else if(!newActivity&&!now.types.length&&!now.pending.length&&!now.blocked.length&&prev.pending.length){notice={type:prev.pending[prev.pending.length-1],day:i,kind:'failed',detail:'Consecutive day requirement not met.'};}
  }
- return notice&&last-notice.day<3?notice:null;
+ return notice&&last-notice.day<(notice.kind==='failed'||notice.kind==='interrupted'?1:3)?notice:null;
 }
 function completedSignalProgress(i,state){
  if(i<1||!Number.isFinite(C[i-1])||!Number.isFinite(G[i-1]))return [];
  const prev=signalNoticeState(i-1),result=[];
  for(const t of prev.pending){if(state.types.includes(t))result.push({type:t,total:2});}
  for(const side of ['buy','sell']){
+  if(side==='buy')continue;
   const b=prev.blocked.find(b=>b.side===side);
   if(!b)continue;
   const total=side==='buy'?60:14;
   const eligible=side==='sell'?D.sellAllowed[i]&&!D.sellAllowed[i-1]:b.elapsed===59&&!state.blocked.some(x=>x.side==='buy')&&!(sigAt[i-1]||[]).some(t=>t.endsWith('sell'));
   if(eligible)result.push({type:side,total});
  }
+ let lastSell=-1,firstBuy=-1;
+ for(let j=i;j>=0;j--){const ts=sigAt[j]||[];if(ts.some(t=>t.endsWith('sell'))){lastSell=j;break}if(ts.some(t=>t.endsWith('buy')))firstBuy=j;}
+ if(lastSell>=0&&firstBuy>lastSell+60&&i-firstBuy<3){const types=sigAt[i]||[],type=types.find(t=>t.endsWith('buy'))||(sigAt[firstBuy]||[]).find(t=>t.endsWith('buy'))||'buy';result.push({type,total:60,elapsed:i-lastSell-1});}
  return result;
 }
 function renderSignalProgress(type,elapsed,total,detail,blocked=false){
- const completed=elapsed===total;
+ const completed=elapsed>=total;
  const color=T[type][1],box=document.createElement('div');box.style.cssText='box-sizing:border-box;width:90%;max-width:460px;margin:8px auto 0;font:13px/1.4 system-ui,sans-serif;text-align:center';
  if(blocked&&total===60)box.style.cssText+=';border:1px solid #dc2626;border-radius:8px;padding:8px 12px';
- const heading=document.createElement('div');heading.style.cssText='font-weight:600;color:'+color;heading.textContent=blocked&&total===60?'⚠ '+T[type][0]+' signal blocked':T[type][0]+' conditions met';if(completed){heading.textContent='✓ '+(total===2?T[type][0]+' confirmed':T[type][0]+' eligibility requirement met');heading.style.color='#4ade80';}box.append(heading);
+ const heading=document.createElement('div');heading.style.cssText='font-weight:600;color:'+color;heading.textContent=blocked&&total===60?'⚠ '+T[type][0]+' signal blocked':T[type][0]+' conditions met';if(completed){heading.textContent='✓ '+(total===2?T[type][0]+' confirmed':T[type][0]+' eligibility requirement met');heading.style.color=color;}box.append(heading);
  if(blocked&&total===60){const date=document.createElement('div');date.textContent=displayDay(latestReadIndex);date.style.cssText='font-size:12px;color:var(--mut)';box.append(date)}
  if(detail){const d=document.createElement('div');d.textContent=detail;d.style.cssText='font-size:12px;color:var(--mut)';box.append(d)}
- const bar=document.createElement('div');bar.style.cssText='display:flex;gap:3px;height:8px;margin:5px 0';bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',total);bar.setAttribute('aria-valuenow',elapsed);bar.setAttribute('aria-label',T[type][0]+' progress');
- const segments=total===60?1:total;for(let j=0;j<segments;j++){const seg=document.createElement('div');seg.style.cssText='flex:1;background:var(--grid);border-radius:2px;overflow:hidden';const fill=document.createElement('div');fill.style.cssText='height:100%;background:'+color+';width:'+(total===60?elapsed/60*100:j<elapsed?100:0)+'%';seg.append(fill);bar.append(seg)}
- const foot=document.createElement('div');foot.style.cssText='display:flex;justify-content:space-between;gap:4px;font-size:12px;color:var(--mut)';const left=document.createElement('div'),right=document.createElement('div');left.textContent=total===60?(total-elapsed)+' days until BUY signals can flash':(total-elapsed)+' more day'+(total-elapsed===1?'':'s')+' needed';if(completed)left.textContent='Requirement completed';else if(total===14&&elapsed===0)left.textContent='Awaiting BTC open above previous ATH';right.textContent=elapsed+' / '+total+' days';right.style.cssText='color:'+(completed?'#4ade80':color)+';white-space:nowrap';foot.append(left,right);box.append(bar,foot);return box;
+ const bar=document.createElement('div');bar.style.cssText='display:flex;gap:3px;height:8px;margin:5px 0';bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',total);bar.setAttribute('aria-valuenow',Math.min(elapsed,total));bar.setAttribute('aria-label',T[type][0]+' progress');
+ const segments=total===60?1:total;for(let j=0;j<segments;j++){const seg=document.createElement('div');seg.style.cssText='flex:1;background:var(--grid);border-radius:2px;overflow:hidden';const fill=document.createElement('div');fill.style.cssText='height:100%;background:'+color+';width:'+(total===60?Math.min(100,elapsed/60*100):j<elapsed?100:0)+'%';seg.append(fill);bar.append(seg)}
+ const foot=document.createElement('div');foot.style.cssText='display:flex;justify-content:space-between;gap:4px;font-size:12px;color:var(--mut)';const left=document.createElement('div'),right=document.createElement('div');left.textContent=total===60?(total-elapsed)+' day'+(total-elapsed===1?'':'s')+' until BUY signals can flash':(total-elapsed)+(total===14?' consecutive day':' day')+(total-elapsed===1?'':'s')+(total===14?' until SELL signals can flash':' until confirmation');if(completed)left.textContent='Requirement completed';left.style.cssText='white-space:nowrap;font-size:clamp(9px,2.65vw,12px)';right.textContent=elapsed+' / '+total+' days';right.style.cssText='color:'+color+';white-space:nowrap';foot.append(left,right);box.append(bar,foot);return box;
 }
 if(!latestDataIncomplete){
  const state=signalNoticeState(latestReadIndex),note=$('latest-signal-note'),parent=note.parentElement;
  const completed=completedSignalProgress(latestReadIndex,state);
  if(state.pending.length||state.blocked.length||completed.length)note.textContent='';
- for(const b of completed)parent.append(renderSignalProgress(b.type,b.total,b.total,''));
+ for(const b of completed)parent.append(renderSignalProgress(b.type,b.elapsed??b.total,b.total,''));
  for(const t of state.pending)parent.append(renderSignalProgress(t,1,2,''));
  for(const b of state.blocked)parent.append(renderSignalProgress(b.type,b.elapsed,b.side==='buy'?60:14,b.side==='buy'?'SELL signal within prior 60 days.':'Awaiting 14-day macro high eligibility requirement.',true));
- const n=historicalSignalNotice(latestReadIndex);
+ if(latestReadIndex>0&&D.macroAboveDays[latestReadIndex-1]>0&&D.macroAboveDays[latestReadIndex]===0){const d=document.createElement('div');d.style.cssText='font-size:12px;color:var(--mut);margin:4px 0';d.textContent='BTC opened at or below the previous ATH. The 14-day count has reset.';parent.append(d);}
+ const recentInvalidations=['buy','sell'].flatMap(side=>(D.divergenceInvalidationHistory[side]||[]).filter(e=>e.kind==='divergence'&&latestReadIndex-e.day<3)).sort((a,b)=>b.day-a.day);
+ const ev=recentInvalidations[0];const n=ev?{type:'d'+ev.side,day:ev.day,kind:'invalidated',detail:invalidationReason(ev.side,ev.reason)}:historicalSignalNotice(latestReadIndex);
  if(n&&(n.kind==='invalidated'||(!state.pending.length&&!state.blocked.length))){
   note.textContent='';const box=document.createElement('div');box.className='compact-notice';box.style.cssText='box-sizing:border-box;width:fit-content;max-width:100%;margin:4px auto 0;padding:4px 10px;border:1px solid #dc2626;border-radius:8px;text-align:center;font:13px/1.3 system-ui,sans-serif';
-  const h=document.createElement('b');h.textContent='⚠ '+T[n.type][0]+(n.kind==='failed'?' confirmation failed':n.kind==='invalidated'?' signal invalidated':' signal ended');const date=document.createElement('div');date.style.cssText='font-size:12px;color:var(--mut);margin:2px 0';date.textContent=(n.kind==='ended'?'Ended: ':n.kind==='failed'?'Failed: ':'')+displayDay(n.day);box.append(h,date);if(n.detail){const d=document.createElement('div');d.style.cssText='font-size:11px;color:var(--mut);text-wrap:balance';d.textContent=n.detail;box.append(d)}parent.append(box);
+  const h=document.createElement('b');h.textContent='⚠ '+T[n.type][0]+(n.kind==='failed'?' confirmation failed':n.kind==='invalidated'?' signal invalidated':n.kind==='interrupted'?' signal interrupted':' signal ended');const date=document.createElement('div');date.style.cssText='font-size:12px;color:var(--mut);margin:2px 0';date.textContent=(n.kind==='ended'?'Ended: ':n.kind==='failed'?'Failed: ':'')+displayDay(n.day);box.append(h,date);if(n.detail){const d=document.createElement('div');d.style.cssText='font-size:11px;color:var(--mut);text-wrap:balance';d.textContent=n.detail;box.append(d)}parent.append(box);
  }
 }
 
@@ -1840,7 +1397,7 @@ function makeRow(table,i){
  cell(pct==null?'—':signed(pct,2)+'%');cell(G[i]==null?'n/a':String(G[i]),fgColor(G[i]));cell(signed(diff,0));
  const td=document.createElement('td');const types=sigAt[i]||[];
  if(!types.length)td.textContent='—';else types.forEach(t=>{const sp=document.createElement('span');sp.textContent=T[t][0];sp.style.color=T[t][1];sp.style.fontWeight='600';td.appendChild(sp)});
- td.title=types.map(t=>T[t][0]).join(' · ');r.appendChild(td);appendDivergenceCell(r,i,types);
+ td.title=types.map(t=>T[t][0]).join(' · ')+(D.invalidatedDivergenceDays[i]?' — invalidated':'');r.appendChild(td);appendDivergenceCell(r,i,types);
  r.addEventListener('click',()=>jumpToDay(i));table.appendChild(r);
 }
 function initTable(table,divergence=false){const h=document.createElement('tr');const daily=table.id==='tbl';const headings=daily?['Date','BTC open','Var.','F&G','Var.','Signal(s)']:['Date','BTC open','F&G','Signal(s)'];if(daily){const cg=document.createElement('colgroup');const probe=document.createElement('span');probe.textContent='Divergence SELL';probe.style.cssText='position:absolute;visibility:hidden;white-space:nowrap;font-weight:600';document.body.appendChild(probe);probe.style.fontFamily=getComputedStyle(table).fontFamily;probe.style.fontSize=getComputedStyle(table).fontSize;const signalWidth=Math.ceil(probe.getBoundingClientRect().width)+6;probe.remove();[76,65,58,30,35,94,94].forEach(()=>cg.appendChild(document.createElement('col')));const sizeDaily=()=>{const originalWidth=Math.max(452,table.parentElement.clientWidth);const widths=[76,65,58,30,35,94,94].map((w,j)=>j===5?signalWidth:w*originalWidth/452);const total=widths.reduce((a,b)=>a+b,0);table.style.width=total+'px';table.style.minWidth=total+'px';widths.forEach((w,j)=>cg.children[j].style.width=w+'px')};sizeDaily();new ResizeObserver(sizeDaily).observe(table.parentElement);table.appendChild(cg);}headings.forEach(x=>{const th=document.createElement('th');th.textContent=x;h.appendChild(th)});if(daily||divergence){const th=document.createElement('th');th.className='div-archive';th.append(document.createTextNode('Divergence'),document.createElement('br'),document.createTextNode('(BTC / F&G)'));h.appendChild(th);}table.appendChild(h)}
@@ -1849,36 +1406,24 @@ const tb=$('tbl');initTable(tb);for(let i=N-1;i>=0;i--)makeRow(tb,i);
 // regular/Strong BUY and SELL together, and each divergence side separate.
 // Seven consecutive signal-free days end a clump; include intervening non-signal days in the display only.
 const recentContainer=$('recent-clumps');
-const families={buy:'buy',sbuy:'buy',sell:'sell',ssell:'sell',dbuy:'dbuy',dsell:'dsell'};
-const recentGroups=[];
-for(const family of ['buy','sell','dbuy','dsell']){
- const days=D.s.filter(([,t])=>families[t]===family).map(([i,t])=>({i,t})).sort((a,b)=>a.i-b.i);
- const closures=family==='dbuy'||family==='dsell'?(D.completedByFG?.[family==='dbuy'?'buy':'sell']||[]):[];
- const closedBetween=(last,next)=>closures.some(e=>e.lastSignal===last&&e.day>last&&e.day<=next);
- let group=null;
- for(const item of days){
-  if(!group||item.i-group.end>=8||closedBetween(group.end,item.i)){group={family,start:item.i,end:item.i,rows:[]};recentGroups.push(group)}
-  group.rows.push(item);group.end=item.i;
- }
- for(const g of recentGroups.filter(g=>g.family===family))g.completedByFG=closures.some(e=>e.lastSignal===g.end&&e.day>g.end);
-}
+const recentGroups=D.signalClumps.map(c=>({family:c.containsDivergence?'d'+c.side:c.side,start:c.start,end:c.lastSignal,rows:c.rows.map(([i,t])=>({i,t})),qualified:c.qualified,containsStrong:c.containsStrong,completedDay:c.completedDay,extremes:c.extremes}));
 const recentNames={buy:'BUY',sbuy:'Strong BUY',sell:'SELL',ssell:'Strong SELL',dbuy:'Divergence BUY',dsell:'Divergence SELL'};
 const recentColors={buy:'#4ade80',sbuy:'#15803d',sell:'#ef5350',ssell:'#b91c1c',dbuy:'#0ea5e9',dsell:'#f59e0b'};
 const recentPriority={buy:1,sbuy:2,sell:1,ssell:2,dbuy:1,dsell:1};
 const displayGroups=[];
 for(const group of recentGroups){
- if((group.family==='buy'||group.family==='sell')&&!group.rows.some(r=>r.t==='sbuy'||r.t==='ssell')){
+ if(!group.qualified){
    for(const item of group.rows)displayGroups.push({family:group.family,start:item.i,end:item.i,rows:[item]});
  }else displayGroups.push(group);
 }
 displayGroups.sort((a,b)=>b.end-a.end||b.start-a.start);
 for(const group of displayGroups){
  const side=group.family==='buy'||group.family==='dbuy'?'buy':'sell';
- const strongest=group.rows.reduce((best,r)=>recentPriority[r.t]>recentPriority[best.t]?r:best,group.rows[0]).t;
+ const strongest=group.family.startsWith('d')?group.family:group.containsStrong?'s'+side:side;
  const color=recentColors[strongest];
- const clumpDays=Array.from({length:group.end-group.start+1},(_,offset)=>group.start+offset).filter(i=>Number.isFinite(C[i])&&Number.isFinite(G[i]));
- const priceExtreme=side==='buy'?Math.min(...clumpDays.map(i=>C[i])):Math.max(...clumpDays.map(i=>C[i]));
- const fgExtreme=side==='buy'?Math.min(...clumpDays.map(i=>G[i])):Math.max(...clumpDays.map(i=>G[i]));
+ const clumpDays=Array.from({length:group.end-group.start+1},(_,offset)=>group.start+offset);
+ const priceExtreme=side==='buy'?Math.min(...clumpDays.map(i=>C[i]).filter(Number.isFinite)):Math.max(...clumpDays.map(i=>C[i]).filter(Number.isFinite));
+ const fgExtreme=side==='buy'?Math.min(...clumpDays.map(i=>G[i]).filter(Number.isFinite)):Math.max(...clumpDays.map(i=>G[i]).filter(Number.isFinite));
  const standalone=group.rows.length===1&&(strongest==='buy'||strongest==='sell');
  if(standalone){
    const item=group.rows[0],i=item.i;
@@ -1925,7 +1470,7 @@ for(const group of displayGroups){
    s0=earliest<=latest?Math.max(earliest,Math.min(latest,target)):Math.max(0,Math.min(N-win,Math.round((priceDay??first)-(win-1)*.25)));
    cursorActive=false;updatePinControls();draw();window.scrollTo(0,savedScrollY);
  });
- const notes=document.createElement('span');notes.className='recent-clump-notes';const duration=group.end-group.start+1;notes.textContent='Duration: '+duration+(duration===1?' day':' days')+' · Signal days: '+new Set(group.rows.map(r=>r.i)).size;const meta=document.createElement('div');meta.className='recent-clump-meta';meta.appendChild(notes);if(!group.completedByFG&&N-1-group.end<7){const developing=document.createElement('span');developing.className='recent-clump-developing';developing.textContent='Clump still developing';meta.appendChild(developing);}head.append(name,btn,dates,meta);card.appendChild(head);
+ const notes=document.createElement('span');notes.className='recent-clump-notes';const duration=group.end-group.start+1;notes.textContent='Duration: '+duration+(duration===1?' day':' days')+' · Signal days: '+new Set(group.rows.map(r=>r.i)).size;const meta=document.createElement('div');meta.className='recent-clump-meta';meta.appendChild(notes);if(group.completedDay===null){const developing=document.createElement('span');developing.className='recent-clump-developing';developing.textContent='Clump still developing';meta.appendChild(developing);}head.append(name,btn,dates,meta);card.appendChild(head);
  const extremes=document.createElement('div');extremes.className='recent-clump-extremes';
  for(const [label,value] of [[side==='buy'?'Lowest BTC open':'Highest BTC open',money(priceExtreme)],[side==='buy'?'Lowest F&G':'Highest F&G',String(fgExtreme)]]){
   const metric=document.createElement('div');const small=document.createElement('small');small.textContent=label;
@@ -1946,7 +1491,7 @@ for(const group of displayGroups){
    row.appendChild(cell);
   }
   row.children[2].style.color=fgColor(G[i]);row.children[2].title=fgLabel(G[i]);
-  if(isSignal){row.lastChild.style.color=recentColors[t];row.lastChild.style.fontWeight='600'}
+  if(isSignal){row.lastChild.style.color=recentColors[t];row.lastChild.style.fontWeight='600';if(D.invalidatedDivergenceDays[i])row.lastChild.title='Divergence signal invalidated'}
   else {row.classList.add('recent-clump-gap');row.lastChild.title='No signal; clump remains active'}
   if(divergence)appendDivergenceCell(row,i,isSignal?[t]:[]);
   row.addEventListener('click',()=>jumpToDay(i));table.appendChild(row);
@@ -1982,11 +1527,11 @@ draw();
 </script>
 <section id="portfolio-research" style="margin:16px auto;max-width:1200px;padding:10px">
 <style>#portfolio-research h2{color:#f59e0b;font-size:1.5rem}#portfolio-research h3{font-size:1rem;margin:12px 0 5px}#portfolio-research small{color:#9ca3af}#portfolio-research table{border-collapse:collapse;width:100%;font-size:12px}#portfolio-research td,#portfolio-research th{border:1px solid #454b55;padding:5px;text-align:left;vertical-align:middle;white-space:nowrap}#portfolio-research th{position:sticky;top:0;background:#202630;z-index:1}#portfolio-research details{border:1px solid #454b55;border-radius:8px;margin:10px 0;padding:9px}#portfolio-research summary{font-weight:bold;cursor:pointer}#portfolio-research input,#portfolio-research select,#portfolio-research button{color:inherit;background:#202630;border:1px solid #59616e;border-radius:6px;padding:5px;color-scheme:dark}#portfolio-research canvas{width:100%;height:220px;touch-action:pan-y}#portfolio-research .prscroll{overflow:auto}#portfolio-research .prrow{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}#portfolio-research .prbar{display:flex;height:24px;border-radius:4px;overflow:hidden;font-size:12px;text-align:center;color:#111}#portfolio-research .prbar span{overflow:hidden;line-height:24px}#portfolio-research .pryears{display:flex;gap:3px}#portfolio-research .pryears button{flex:1;min-width:0;padding:5px 0;font-size:11px;white-space:nowrap}#portfolio-research{font:13px/1.45 system-ui,sans-serif;padding:0!important}#portfolio-research h2{font-family:Georgia,serif;font-size:clamp(23px,5vw,32px);margin:20px 0 10px}#portfolio-research details{border-color:var(--border);background:var(--bg);padding:8px;border-radius:9px}#portfolio-research summary{font-weight:600;font-size:14px}#portfolio-research details>small{display:block;color:var(--mut);font-size:11px;margin:5px 0 8px}#portfolio-research input,#portfolio-research select,#portfolio-research button{background:var(--card);border-color:var(--border);color:var(--fg);font:12px system-ui,sans-serif;border-radius:8px;color-scheme:inherit}#portfolio-research input[type=date]{width:125px;max-width:100%;padding:4px}#portfolio-research .prscroll{border:1px solid var(--border);border-radius:8px;margin-top:7px}#portfolio-research td,#portfolio-research th{border-color:var(--border);font-size:11px;padding:4px 5px}#portfolio-research th{background:var(--bg)}#portfolio-research .prinfo{box-sizing:border-box;height:auto;overflow:visible;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 9px;margin:7px 0;font:12px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums}#portfolio-research .prinfohead{color:var(--mut);font-size:10px;display:flex;justify-content:space-between;white-space:nowrap;gap:4px;margin-bottom:5px}#portfolio-research .prinfogrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px}#portfolio-research .prinfogrid span{display:block;font-size:10px;white-space:nowrap}#portfolio-research .prinfogrid b{display:block;font-size:clamp(10px,2.8vw,13px);white-space:nowrap;letter-spacing:-.02em}#portfolio-research .prcal{position:fixed;z-index:9999;width:248px;max-width:calc(100vw - 20px);background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:9px;padding:8px;box-shadow:0 4px 18px #0004;box-sizing:border-box}#portfolio-research .prcalgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}#portfolio-research .prcalgrid button{padding:4px 0;font-size:11px}#portfolio-research .prcalgrid button:disabled{opacity:.35}#portfolio-research .prcalgrid .chosen{border-color:#f59e0b;color:#f59e0b}#portfolio-research .prdatebtn{white-space:nowrap;min-width:124px;text-align:left}</style>
-<h2>How to Use This Indicator</h2><p style="font-size:17px">The recommended strategy combines a <b>1%/1%/5% signal allocation method with a dynamic DCA/Savings mode approach.</b></p><h3 style="font-size:19px;color:#f59e0b">Signal Allocations</h3><small style="font-size:14px;display:block;margin:0">Buy or sell the same fixed amount every day the corresponding signal flashes.</small><div class="prscroll prallocations" style="margin:8px 0"><table><tr><th>Signal</th><th>Allocation</th><th>Mode</th></tr><tr><td style="color:#4ade80">BUY<br><span style="color:#15803d">Strong BUY</span></td><td>1% of cash savings<br>+ daily DCA</td><td>DCA mode<br><span class="prmode">(Daily BTC buy)</span></td></tr><tr><td style="color:#0ea5e9">Divergence BUY</td><td>5% of cash savings<br>+ daily DCA</td><td>DCA mode<br><span class="prmode">(Daily BTC buy)</span></td></tr><tr><td style="color:#ef5350">SELL<br><span style="color:#b91c1c">Strong SELL</span></td><td>1% of BTC holdings<br>+ daily cash savings</td><td>Savings mode<br><span class="prmode">(Daily cash saved)</span></td></tr><tr><td style="color:#f59e0b">Divergence SELL</td><td>5% of BTC holdings<br>+ daily cash savings</td><td>Savings mode<br><span class="prmode">(Daily cash saved)</span></td></tr></table></div><small style="font-size:14px;display:block;margin:0">All SELL proceeds are added to cash savings for future investment. Divergence signals take priority when multiple signals flash on the same day.</small><h3 id="dca-modes-heading" style="font-size:19px;color:#f59e0b;white-space:nowrap;letter-spacing:-.025em"><span style="display:inline-block">Dollar-Cost Averaging (DCA) &amp; Savings Modes</span></h3><p style="font-size:17px">A small, fixed daily contribution ($10, for example) is either invested directly into BTC or accumulated as cash savings for future investment.</p><ul style="font-size:17px"><li><b>DCA mode:</b> Starting on the first BUY signal, invest daily into BTC indefinitely until a SELL signal occurs.</li><li><b>Savings mode:</b> Starting on the first SELL signal, accumulate cash daily indefinitely until a BUY signal occurs.</li></ul><h3 style="color:#f59e0b">How to Calculate Signal Allocations</h3><b style="display:block;margin:10px 0">BUY &amp; SELL Signals (1%)</b><p style="margin:0">Calculated when a signal opposite to the last triggers a DCA/Savings mode switch.</p><p style="font-style:italic;margin:8px 0 0 0">Example:</p><ul style="margin-top:0;margin-bottom:10px"><li><b style="color:#4ade80">BUY:</b> $10,000 cash savings × <b style="color:#4ade80">1%</b><br><b style="color:#4ade80">= $100 + $10 DCA every signal flash.</b></li><li><b style="color:#ef5350">SELL:</b> 2 BTC held × <b style="color:#ef5350">1%</b><br><b style="color:#ef5350">= 0.02 BTC + $10 cash saved every signal flash.</b></li></ul><b style="display:block;margin:10px 0">Divergence BUY &amp; SELL Signals (5%)</b><p style="margin:0">Calculated at the start of each new divergence clump. Fixed throughout the clump.</p><p style="font-style:italic;margin:8px 0 0 0">Example:</p><ul style="margin-top:0;margin-bottom:10px"><li><b style="color:#0ea5e9">Divergence BUY:</b> $10,000 cash savings × <b style="color:#0ea5e9">5%</b><br><b style="color:#0ea5e9">= $500 + $10 DCA every signal flash.</b></li><li><b style="color:#f59e0b">Divergence SELL:</b> 2 BTC held × <b style="color:#f59e0b">5%</b><br><b style="color:#f59e0b">= 0.10 BTC + $10 cash saved every signal flash.</b></li></ul>
+<h2>How to Use This Indicator</h2><p style="font-size:17px">The recommended strategy combines a <b>1%/1%/5% signal allocation method with a dynamic DCA/Savings mode approach.</b></p><h3 style="font-size:19px;color:#f59e0b">Signal Allocations</h3><small style="font-size:14px;display:block;margin:0">Buy or sell the same fixed amount every day the corresponding signal flashes.</small><div class="prscroll prallocations" style="margin:8px 0"><table><tr><th>Signal</th><th>Allocation</th><th>Mode</th></tr><tr><td style="color:#4ade80">BUY<br><span style="color:#15803d">Strong BUY</span></td><td>1% of cash savings<br>+ daily DCA</td><td>DCA mode<br><span class="prmode">(Daily BTC buy)</span></td></tr><tr><td style="color:#0ea5e9">Divergence BUY</td><td>5% of cash savings<br>+ daily DCA</td><td>DCA mode<br><span class="prmode">(Daily BTC buy)</span></td></tr><tr><td style="color:#ef5350">SELL<br><span style="color:#b91c1c">Strong SELL</span></td><td>1% of BTC holdings<br>+ daily cash savings</td><td>Savings mode<br><span class="prmode">(Daily cash saved)</span></td></tr><tr><td style="color:#f59e0b">Divergence SELL</td><td>5% of BTC holdings<br>+ daily cash savings</td><td>Savings mode<br><span class="prmode">(Daily cash saved)</span></td></tr></table></div><small style="font-size:14px;display:block;margin:0">All SELL proceeds are added to cash savings for future investment.</small><h3 id="dca-modes-heading" style="font-size:19px;color:#f59e0b;white-space:nowrap;letter-spacing:-.025em"><span style="display:inline-block">Dollar-Cost Averaging (DCA) &amp; Savings Modes</span></h3><p style="font-size:17px">A small, fixed daily contribution ($10, for example) is either invested directly into BTC or accumulated as cash savings for future investment.</p><ul style="font-size:17px"><li><b>DCA mode:</b> Starting on the first BUY signal, invest daily into BTC indefinitely until a SELL signal occurs.</li><li><b>Savings mode:</b> Starting on the first SELL signal, accumulate cash daily indefinitely until a BUY signal occurs.</li></ul><h3 style="color:#f59e0b">How to Calculate Signal Allocations</h3><b style="display:block;margin:10px 0">BUY &amp; SELL Signals (1%)</b><p style="margin:0">Calculated when a signal opposite to the last triggers a DCA/Savings mode switch.</p><p style="font-style:italic;margin:8px 0 0 0">Example:</p><ul style="margin-top:0;margin-bottom:10px"><li><b style="color:#4ade80">BUY:</b> $10,000 cash savings × <b style="color:#4ade80">1%</b><br><b style="color:#4ade80">= $100 + $10 DCA every signal flash.</b></li><li><b style="color:#ef5350">SELL:</b> 2 BTC held × <b style="color:#ef5350">1%</b><br><b style="color:#ef5350">= 0.02 BTC + $10 cash saved every signal flash.</b></li></ul><b style="display:block;margin:10px 0">Divergence BUY &amp; SELL Signals (5%)</b><p style="margin:0">Calculated on the first divergence signal within each new clump. Fixed throughout the clump.</p><p style="font-style:italic;margin:8px 0 0 0">Example:</p><ul style="margin-top:0;margin-bottom:10px"><li><b style="color:#0ea5e9">Divergence BUY:</b> $10,000 cash savings × <b style="color:#0ea5e9">5%</b><br><b style="color:#0ea5e9">= $500 + $10 DCA every signal flash.</b></li><li><b style="color:#f59e0b">Divergence SELL:</b> 2 BTC held × <b style="color:#f59e0b">5%</b><br><b style="color:#f59e0b">= 0.10 BTC + $10 cash saved every signal flash.</b></li></ul>
 <h2>Historical Performance</h2><p class="printro" style="font-size:12px;letter-spacing:-0.1px">All charts and tables in this section update daily as new data becomes available. Pinch to zoom and tap a chart to inspect daily values. Syncing all charts and tables links their dates and zoom levels.</p><details><summary>Portfolio Simulation Methodology</summary><div style="padding:0 12px;min-width:0"><p class="printro">All four portfolios are simulated using identical daily contributions of $10, starting with zero BTC holdings and cash savings on the selected investment starting date.</p><p class="printro">All transactions and portfolio valuations use historical BTC daily opening prices (UTC). Signal-based portfolios inherit the DCA or Savings mode in effect on the selected starting date.</p><ul class="printro" style="padding-left:20px"><li><strong style="color:#b49bfa">DCA:</strong> Invests $10 into BTC every day, regardless of signals.</li><li style="margin-top:6px"><strong style="color:#4ade80">BUY &amp; HOLD:</strong> Switches DCA/Savings mode upon the first opposing signal, executing 1% allocations on Regular and Strong BUY signals and 5% on Divergence BUY signals. BTC is never sold.</li><li style="margin-top:6px"><strong style="color:#f59e0b">BUY &amp; SELL:</strong> Switches DCA/Savings mode upon the first opposing signal, executing 1% allocations on Regular and Strong BUY and SELL signals and 5% on Divergence signals.</li><li style="margin-top:6px"><strong style="color:#0ea5e9">Divergence Only BUY &amp; SELL:</strong> Switches DCA/Savings mode upon the first opposing signal, executing 5% allocations exclusively on Divergence BUY and SELL signals.</li></ul><p class="printro">Signal-based allocations are calculated and executed before the daily $10 contribution.</p><p class="printro">Portfolio performance relative to DCA is calculated using total portfolio value, including both BTC holdings and cash savings. Annual returns are time-weighted to exclude the effect of daily contributions.</p><p class="printro">Historical performance does not guarantee future results.</p></div></details><div class="prinvestment"><h3>Investment Strategy Starting Date</h3><p class="printro">Changing this date restarts all four strategies with no holdings and recalculates every portfolio, chart, and applicable table, including allocations, balances and returns, from that date to the present.</p><div class="prrow prstartrow"><label>Select date <input id="prstart" type="date"></label><label class="prsynclabel"><input id="prsync" type="checkbox" checked> Sync all charts &amp; tables</label></div><div class="pryears" id="pryears"></div></div><div id="prsummary"></div><details open><summary>Daily Portfolio Activity &amp; Data — BUY &amp; SELL</summary><div class="prrow"><select id="prdailyStrategy" aria-label="Portfolio"><option value="0">DCA</option><option value="1">BUY &amp; HOLD</option><option value="2" selected>BUY &amp; SELL</option><option value="3">Divergence Only BUY &amp; SELL</option></select></div><small>Daily transactions, BTC and cash balances, total portfolio value and performance relative to DCA.</small><div class="prscroll" style="max-height:340px" id="prdaily"></div><div class="prrow" style="margin-top:12px;margin-bottom:0;justify-content:space-between;flex-wrap:nowrap;gap:4px" id="prdailyNav"><button type="button" id="prdailyTop">To top</button><input type="date" id="prdailyDate" aria-label="Jump to date" title="Jump to date"><button type="button" id="prdailyBottom">To bottom</button></div></details><div id="prcharts"></div><details open><summary>Historical Annual Returns</summary><small>Annual portfolio returns are calculated using time-weighted returns, excluding the effect of daily cash contributions while accounting for both BTC holdings and cash savings.</small><div id="prannualgraph"></div><details open><summary id="prannual-table-title" style="color:#ffffff!important;-webkit-text-fill-color:#ffffff!important"><span style="color:#ffffff!important;-webkit-text-fill-color:#ffffff!important">Historical Annual Returns Table</span></summary><div class="prscroll" id="prannual"></div></details></details></section><script>
 (()=>{const $=id=>document.getElementById(id),base=Date.parse(D.start),day=86400000,n=D.c.length,date=i=>new Date(base+i*day).toISOString().slice(0,10),idx=d=>Math.round((Date.parse(d)-base)/day),usd=(v,d=0)=>v.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:d,maximumFractionDigits:d}),pct=v=>(v>0?'+':'')+v.toFixed(2)+'%',names=['DCA','BUY & HOLD','BUY & SELL','Divergence Only BUY & SELL'],shortNames=['DCA','Buy/Hold','Buy/Sell','Div. Buy/Sell'],colors=['#b49bfa','#4ade80','#f59e0b','#0ea5e9'],flags=Array.from({length:n},()=>[]);for(const [i,t] of D.s)flags[i].push(t);const sig=i=>flags[i].find(t=>t.startsWith('d'))||flags[i][0],modes=[];let mode='save';for(let i=0;i<n;i++){modes.push(mode);if(sig(i))mode=sig(i).endsWith('buy')?'dca':'save'}
 const displayDate=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
-function run(start,end,k){let btc=0,cash=0,mode=modes[start],o=0,d={buy:0,sell:0},last={buy:-100,sell:-100},nav=1,peak=1,prev=0,maxdd=0,rows=[];for(let i=start;i<=end;i++){let p=D.c[i],t=sig(i),pre=btc*p+cash,buy=0,sell=0,dca=0,save=0;if(!Number.isFinite(p)||p<=0)throw Error('Missing BTC opening price: '+date(i));if(prev>0)nav*=pre/prev;peak=Math.max(peak,nav);let dd=100*(nav/peak-1);maxdd=Math.min(maxdd,dd);if(k===0){dca=10;btc+=10/p;mode='dca'}else{if(t){let side=t.endsWith('buy')?'buy':'sell',m=side==='buy'?'dca':'save';if(m!==mode){mode=m;o=(k===3?0:.01)*(side==='buy'?cash:btc)}if(t.startsWith('d')){if(i-last[side]>7)d[side]=.05*(side==='buy'?cash:btc);last[side]=i}let q=t.startsWith('d')?d[side]:o;if(side==='buy'){buy=Math.min(q,cash);cash-=buy;btc+=buy/p}else if(k>=2){q=Math.min(q,btc);btc-=q;sell=q*p;cash+=sell}}if(mode==='dca'){dca=10;btc+=10/p}else{save=10;cash+=10}}prev=btc*p+cash;if(Math.abs(prev-pre-10)>1e-7||btc<0||cash<0)throw Error('Portfolio accounting');rows.push({i,p,btc,cash,value:prev,dd,maxdd,buy,sell,dca,save,mode})}return rows}
+function run(start,end,k){let btc=0,cash=0,mode=modes[start],o=0,d={buy:0,sell:0},last={buy:null,sell:null},nav=1,peak=1,prev=0,maxdd=0,rows=[];for(let i=start;i<=end;i++){let p=D.c[i],t=sig(i),pre=btc*p+cash,buy=0,sell=0,dca=0,save=0;if(!Number.isFinite(p)||p<=0)throw Error('Missing BTC opening price: '+date(i));if(prev>0)nav*=pre/prev;peak=Math.max(peak,nav);let dd=100*(nav/peak-1);maxdd=Math.min(maxdd,dd);if(k===0){dca=10;btc+=10/p;mode='dca'}else{if(t){let side=t.endsWith('buy')?'buy':'sell',m=side==='buy'?'dca':'save';if(m!==mode){mode=m;o=(k===3?0:.01)*(side==='buy'?cash:btc)}if(t.startsWith('d')){if(D.signalClumpIds[i]!==last[side])d[side]=.05*(side==='buy'?cash:btc);last[side]=D.signalClumpIds[i]}let q=t.startsWith('d')?d[side]:o;if(side==='buy'){buy=Math.min(q,cash);cash-=buy;btc+=buy/p}else if(k>=2){q=Math.min(q,btc);btc-=q;sell=q*p;cash+=sell}}if(mode==='dca'){dca=10;btc+=10/p}else{save=10;cash+=10}}prev=btc*p+cash;if(Math.abs(prev-pre-10)>1e-7||btc<0||cash<0)throw Error('Portfolio accounting');rows.push({i,p,btc,cash,value:prev,dd,maxdd,buy,sell,dca,save,mode})}return rows}
 let start=0,series=[],states=[];const cell=(v,c)=>'<td'+(c?' style="color:'+c+'"':'')+'>'+v+'</td>',table=(heads,rows)=>'<table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>',signed=(v)=>'<span style="color:'+(v>=0?'#4ade80':'#ef5350')+'">'+pct(v)+'</span>';function render(){start=idx($('prstart').value);if(!Number.isInteger(start)||start<0||start>=n)return;series=[0,1,2,3].map(k=>run(start,n-1,k));let ends=series.map(a=>a.at(-1));const summarySigned=v=>'<span style="color:'+(v>=0?'#16a34a':'#ef5350')+'">'+pct(v)+'</span>';$('prsummary').innerHTML='<h3 class="prsummarytitle">Portfolio Performance Comparison</h3><div style="font-size:14px;font-weight:700;text-align:left">Investment period: '+new Date(base+start*day).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})+' – Present</div><p class="printro">Current portfolio values and BTC/cash allocations. Total ROI measures gain or loss relative to contributions.</p><div class="prinfo prsummarykey" style="display:flex;justify-content:center;align-items:center;gap:12px;font-size:14px"><span class="prkeypair"><span class="prkeysquare" style="background:#e58232"></span> BTC</span><span class="prkeypair"><span class="prkeysquare" style="background:#9299a3"></span> Cash savings</span></div><div class="prrow"><small style="font-size:14px;color:#fff"><b>Total cash contributions: '+usd((n-start)*10)+'</b> ($10/day × '+(n-start).toLocaleString('en-US')+' days)</small></div>'+ends.map((r,k)=>{let b=100*r.btc*r.p/r.value,c=100-b;return '<div class="prstrategyblock" style="margin:14px 0"><div class="prrow prcomparisonhead"><div style="text-align:left">'+(k===2?'<span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">':'')+'<b class="prstrategyname" style="color:'+colors[k]+'">'+names[k]+'</b>'+(k===2?'<b style="font-family:inherit;font-size:14px;color:'+colors[k]+'">(recommended)</b></span>':'')+'<br><b style="font-size:13px;color:var(--fg)">Total ROI: '+summarySigned(100*(r.value/((n-start)*10)-1))+'</b></div><div class="prtotalhead"><span class="prtotallabel" style="color:'+colors[k]+'">Portfolio total:</span><b class="prtotalvalue" style="color:'+colors[k]+'">'+usd(r.value)+'</b>'+(k?'<br><b style="font-size:13px;color:var(--fg)">('+summarySigned(100*(r.value/ends[0].value-1))+' vs DCA)</b>':'')+'</div></div><div class="prbar"><span style="background:#e58232;width:'+b+'%">'+(b>9?b.toFixed(1)+'%':'')+'</span><span style="background:#9299a3;width:'+c+'%">'+(c>9?c.toFixed(1)+'%':'')+'</span>'+(c<=9?'<span class="prcashcall">'+c.toFixed(1)+'% →</span>':'')+'</div><div class="prrow prbalances" style="font-size:13px"><span><b style="color:#e58232">'+usd(r.btc*r.p)+'</b><br><span style="color:#e58232">'+r.btc.toFixed(6)+' BTC</span></span><span>Max drawdown<br><span style="color:#ef5350">'+pct(r.maxdd)+'</span></span><span style="text-align:right"><b style="color:#a5acb6">'+usd(r.cash)+'</b><br><span style="color:#a5acb6">Cash savings</span></span></div></div>'}).join('');renderDaily();annual();states.forEach(st=>{st.lo=0;st.hi=n-start-1;st.cursor=st.hi;st.cleared=true;st.crossY=null;draw(st)})}function renderDaily(){let dk=+$('prdailyStrategy').value;$('prdaily').closest('details').querySelector('summary').textContent='Daily Portfolio Activity & Data — '+names[dk];$('prdaily').innerHTML=table(['Date','BTC open','Signal','Invested / Sold','Savings change','BTC balance','BTC / Cash %','Cash savings','Total value','vs. DCA'],series[dk].slice().reverse().map(r=>{let j=r.i-start;return '<tr>'+cell(displayDate(date(r.i)),r.mode==='dca'?'#4ade80':'#ef5350')+cell(usd(r.p,2))+cell(flags[r.i].map(t=>'<span style="color:'+T[t][1]+'">'+T[t][0]+'</span>').join('<br>')||'—')+cell([r.buy?'<span style="color:#4ade80">+'+usd(r.buy,2)+'</span>':'',r.sell?'<span style="color:#ef5350">−'+(r.sell/r.p).toFixed(6)+' BTC<br>−'+usd(r.sell,2)+'</span>':'',r.dca?'<span style="color:#4ade80">+$10.00 (DCA)</span>':''].filter(Boolean).join('<br>')||'—')+cell([r.buy?'<span style="color:#ef5350">−'+usd(r.buy,2)+'</span>':'',r.sell?'<span style="color:#4ade80">+'+usd(r.sell,2)+'</span>':'',r.save?'<span style="color:#4ade80">+$10.00 (Save)</span>':''].filter(Boolean).join('<br>')||'—')+cell('<b>'+usd(r.btc*r.p,2)+'<br><span style="white-space:nowrap">('+r.btc.toFixed(4)+' BTC)</span></b>','#f59e0b')+cell('<span style="color:'+'#e58232'+'">'+(100*r.btc*r.p/r.value).toFixed(1)+'%</span> / <span style="color:#a5acb6">'+(100*r.cash/r.value).toFixed(1)+'%</span>')+cell('<b>'+usd(r.cash,2)+'</b>','#a5acb6')+cell('<b>'+usd(r.value,2)+'</b>')+cell('<b>'+signed(100*(r.value/series[0][j].value-1))+'</b>')+'</tr>'}));$('prdailyDate').min=date(start);$('prdailyDate').max=date(n-1);$('prdailyDate').value=date(n-1);if($('prdailyDate').prrefresh)$('prdailyDate').prrefresh();$('prdaily').scrollTop=0} $('prdailyStrategy').onchange=renderDaily;
 function annual(){let rows=[],bars=[];for(let j=0;j<series[0].length;){let a=series[0][j],y=date(a.i).slice(0,4),e=j+1;while(e<series[0].length&&date(series[0][e].i).slice(0,4)===y)e++;let z=Math.min(e,series[0].length-1),b=series[0][z],partial=date(a.i).slice(5)!=='01-01'||e===series[0].length;let annualReturn=ss=>{let factor=1;for(let k=j+1;k<=z;k++)factor*=(ss[k].value-10)/ss[k-1].value;return 100*(factor-1)};let btcReturn=100*(b.p/a.p-1),returns=series.map(annualReturn);if(Math.abs(returns[0]-btcReturn)>1e-7)throw Error('Annual DCA return mismatch');returns[0]=btcReturn;bars.push({y:y+(e===series[0].length?' YTD':partial?'*':''),v:[btcReturn,...returns]});let values=bars.at(-1).v,best=Math.max(...values.filter(v=>v!==null));rows.push('<tr data-annual-row="'+(bars.length-1)+'" tabindex="0">'+cell(y+(e===series[0].length?' YTD':partial?'*':''))+values.map(v=>{if(v===null)return cell('N/A');let strength=Math.min(Math.abs(v)/(v>0?200:100),1),rgb=v>0?'45,190,100':v<0?'242,34,43':'128,128,128',alpha=v===0?.06:v<0?.20+.52*strength:.08+.55*strength,winner=pct(v)===pct(best),outlineAlpha=alpha+(1-alpha)*.42;return '<td><span style="display:block;padding:5px 0;border-radius:2px;color:var(--fg);background:rgba('+rgb+','+alpha+');box-shadow:inset 0 0 0 1.25px rgba('+rgb+','+(winner?outlineAlpha:0)+');font-weight:'+(winner?700:400)+'">'+pct(v)+'</span></td>'}).join('')+'</tr>');j=e}$('prannual').innerHTML=table(['Year','BTC',...shortNames],rows)+'<small style="display:block;padding:5px 8px 4px">* Partial year.</small>';annualGraph(bars)}
 function annualGraph(bars){const el=$('prannualgraph'),cs=['var(--fg)',...colors],labels=['BTC',...shortNames],vals=bars.flatMap(b=>b.v).filter(v=>v!==null),lo=-100,hi=Math.max(0,...vals),step=Math.pow(10,Math.floor(Math.log10(Math.max(1,(hi-lo)/4)))),tick=Math.ceil((hi-lo)/4/step)*step||1,L=-100,H=Math.max(tick,Math.ceil(hi/tick)*tick),Y=v=>v<0?142-v*.55:142-130*v/H,w=290/bars.length;let svg='<svg viewBox="0 0 340 221" style="width:100%;display:block" role="img" aria-label="Annual returns by strategy"><defs><linearGradient id="annualSelectionFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--fg)" stop-opacity="0"/><stop offset="22%" stop-color="var(--fg)" stop-opacity=".10"/><stop offset="78%" stop-color="var(--fg)" stop-opacity=".10"/><stop offset="100%" stop-color="var(--fg)" stop-opacity="0"/></linearGradient><linearGradient id="annualSelectionEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--fg)" stop-opacity="0"/><stop offset="22%" stop-color="var(--fg)" stop-opacity=".45"/><stop offset="78%" stop-color="var(--fg)" stop-opacity=".45"/><stop offset="100%" stop-color="var(--fg)" stop-opacity="0"/></linearGradient></defs>';for(let v of [-100,-75,-50,-25,0,...Array.from({length:Math.round(H/tick)},(_,i)=>(i+1)*tick)])svg+='<line x1="46" x2="336" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--fg)" opacity="'+(v===0?.7:.15)+'"/><text x="42" y="'+(Y(v)+3)+'" text-anchor="end" font-size="9" fill="var(--fg)">'+v+'%</text>';bars.forEach((b,i)=>{let x=46+i*w;if(i)svg+='<line x1="'+x+'" x2="'+x+'" y1="12" y2="197" stroke="var(--fg)" opacity=".13"/>';b.v.forEach((v,k)=>{if(v!==null)svg+='<rect x="'+(x+w*.045+k*w*.185)+'" y="'+Math.min(Y(v),Y(0))+'" width="'+w*.16+'" height="'+Math.max(.4,Math.abs(Y(v)-Y(0)))+'" fill="'+cs[k]+'"/>'});svg+='<text x="'+(x+w/2)+'" y="207" font-size="9" text-anchor="middle" fill="var(--fg)">'+b.y.slice(0,4)+'</text>'+(b.y.includes('YTD')?'<text x="'+(x+w/2)+'" y="217" font-size="8" text-anchor="middle" fill="var(--fg)">YTD</text>':'')+'<path data-year-edge="'+i+'" d="M '+(x+.8)+' 1 V 220 M '+(x+w-.8)+' 1 V 220" fill="none" stroke="none" stroke-width="1" pointer-events="none"/><rect data-year="'+i+'" x="'+(x+.8)+'" y="1" width="'+(w-1.6)+'" height="219" fill="transparent" style="cursor:pointer"/>'});el.innerHTML='<div class="prannualkey">'+labels.map((l,k)=>'<span><i style="background:'+cs[k]+'"></i>'+l+'</span>').join('')+'</div><div id="prannualinfo" class="prinfo" aria-live="polite"></div>'+svg+'</svg><small style="display:block;color:var(--mut)">Positive and negative returns use separate scales.</small>';const annualRows=$('prannual').querySelectorAll('[data-annual-row]');function select(i){let b=bars[i];annualRows.forEach((r,j)=>r.classList.toggle('annual-selected',j===i));$('prannualinfo').innerHTML='<div class="prinfohead"><span>Start: '+displayDate(date(start))+'</span><span>Selected: '+b.y+'</span></div><div class="prinfogrid" style="grid-template-columns:repeat(5,minmax(0,1fr))">'+labels.map((l,k)=>'<div><span style="font-weight:700;color:'+cs[k]+'">'+l+'</span><b>'+(b.v[k]===null?'N/A':pct(b.v[k]))+'</b></div>').join('')+'</div>';el.querySelectorAll('[data-year]').forEach((r,j)=>{r.setAttribute('fill',j===i?'url(#annualSelectionFill)':'transparent');el.querySelector('[data-year-edge="'+j+'"]').setAttribute('stroke',j===i?'url(#annualSelectionEdge)':'none')})}el.querySelectorAll('[data-year]').forEach(r=>r.addEventListener('click',()=>select(Number(r.dataset.year))));annualRows.forEach((r,j)=>{r.addEventListener('click',()=>select(j));r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(j)}})});select(bars.length-1)}
