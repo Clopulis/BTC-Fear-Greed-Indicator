@@ -757,7 +757,9 @@ function runUnified(input,n=input.C.length,trace=false){return rrEngine(input,n,
  D.s=result.out.flatMap((t,i)=>t?t.split('|').map(v=>[i,v]):[]);
  D.signalClumps=result.clumps;D.signalClumpIds=Array(n).fill(null);
  for(const c of result.clumps)for(const [i,t] of c.rows)D.signalClumpIds[i]=c.id;
- const typeAt=new Map(D.s);const formatRef=(r,side)=>({...r,signalType:typeAt.get(r.priceDay)||(side==='buy'?'sbuy':'ssell'),requiredBTC:(side==='buy'?Math.floor(Math.round(r.price*100)*95/100):Math.ceil(Math.round(r.price*100)*105/100))/100,requiredFG:r.fg+(side==='buy'?5:-5)});
+ // Reference text follows the entire clump's classification, never its extreme day's signal.
+ const clumpTypes=new Map(result.clumps.filter(c=>c.qualified).map(c=>[c.id,(c.containsDivergence?'d':'s')+c.side]));
+ const formatRef=(r,side)=>({...r,signalType:clumpTypes.get(side+':'+r.id)||('s'+side),requiredBTC:(side==='buy'?Math.floor(Math.round(r.price*100)*95/100):Math.ceil(Math.round(r.price*100)*105/100))/100,requiredFG:r.fg+(side==='buy'?5:-5)});
  D.divergenceRefs={};D.divergenceRefMatches={};D.allEligibleRefs=[];D.completedByFG={buy:[],sell:[]};D.divergenceBlocked={buy:[],sell:[]};D.divergenceQualifyingStreak={buy:[],sell:[]};D.priorityBlocked={buy:[],sell:[]};D.sellFGStreak=sellFGStreak;D.buySetupState=[];D.sellSetupState=[];D.rej=[];
  for(let i=0;i<n;i++){
    const view=result.dailyState[i];D.allEligibleRefs[i]={};
