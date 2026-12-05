@@ -32,6 +32,12 @@ canvas{width:100%;display:block;touch-action:none;user-select:none;-webkit-user-
 input[type=range]{width:100%}
 /* Keep the chart navigation slider open to the macro ATH legend. */
 #pin-controls{min-height:34px;justify-content:flex-end}
+#clump-comparisons{display:flex;flex:1;flex-wrap:wrap;align-items:center;gap:6px;margin-right:auto;min-width:0}
+#clump-comparisons[hidden]{display:none}
+.clump-comparison{display:flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px}
+.clump-comparison button{padding:4px 9px;font-size:16px;line-height:1.1}
+.clump-comparison span{font-variant-numeric:tabular-nums}
+.clump-comparison-date{color:var(--mut);font-size:11px}
 #pos{display:block;margin:3px 0 9px}
 details{margin-top:12px;font-family:system-ui,sans-serif;font-size:13px}
 summary{cursor:pointer;font-weight:600}
@@ -338,7 +344,7 @@ ul{padding-left:18px;margin:6px 0}
 
 <canvas id="cp"></canvas>
 <canvas id="cg"></canvas>
-<div class="row" id="pin-controls"><button type="button" id="clear-pins" disabled>Clear Chart</button></div>
+<div class="row" id="pin-controls"><div id="clump-comparisons" hidden></div><button type="button" id="clear-pins" disabled>Clear Chart</button></div>
 <input type="range" id="pos" min="0" max="0" value="0">
 <div class="sub" style="margin:6px 0 3px;font-size:12px;line-height:1.55">
   Chart history begins in February 2018, when the Crypto Fear &amp; Greed Index first became available. The chart shows only BTC daily opening prices and excludes intraday wick highs and lows.
@@ -1111,17 +1117,19 @@ function chart(cv,kind){
   x.beginPath();x.moveTo(frameL,gapStart);x.lineTo(frameL,gapEnd);x.moveTo(frameR,gapStart);x.lineTo(frameR,gapEnd);x.stroke();x.restore();
   if(kind=="g"){x.textBaseline="top";x.fillStyle=mut;[0,1,2,3].forEach(k=>{const i=s0+Math.round((win-1)*k/3);x.textAlign=k==0?"left":k==3?"right":"center";x.fillText(displayDay(i),k==0?L:k==3?W-R:X(i),H-B+6)})}
   // Place labels in empty space, accounting for entire plotted segments.
-  const annotationBoxes=[], segments=[], arrows=new Map(), annotatedPoints=new Set(), macroLabels=[], cursorLabels=[], selectedCursorLabels=[], regularBoxes=[], foregroundBoxes=[], annotationJobs=[];
+  const annotationBoxes=[], segments=[], arrows=new Map(), annotatedPoints=new Set(), annotatedReadings=new Set(), macroLabels=[], cursorLabels=[], selectedCursorLabels=[], regularBoxes=[], foregroundBoxes=[], annotationJobs=[];
   for(let i=s0+1;i<s0+win;i++)if(Number.isFinite(arr[i-1])&&Number.isFinite(arr[i]))segments.push([X(i-1),Y(arr[i-1]),X(i),Y(arr[i])]);
   function referenceColor(r,side){return T[r.signalType]?.[1]||(side==='sell'?'#b91c1c':'#15803d')}
   function readRows(pd,pv,gd,gv){return [[displayDay(pd),false],['BTC '+money(pv),true],[displayDay(gd),false],['F&G '+(gv??'n/a'),true,fgColor(gv)]]}
-  function annotation(px,py,rows,color,arrowColor='#a855f7',side=null,priority=false,placement=null){
+  function annotation(px,py,rows,color,arrowColor='#a855f7',side=null,priority=false,placement=null,distinctReadings=false){
     if(side)queueArrow(px,py,side);
     // A reference may be selected both automatically and via Recent Signals.
-    // Keep a single reading box per chart point, even if several layers request it.
+    // Keep identical reading sets once. A selected clump may need two different
+    // reading sets anchored to the same point (different other-panel extremes).
     const pointKey=px.toFixed(3)+','+py.toFixed(3);
-    if(annotatedPoints.has(pointKey))return;
-    annotatedPoints.add(pointKey);
+    const readingKey=pointKey+':'+JSON.stringify(rows.map(row=>row.slice(0,2)));
+    if(annotatedReadings.has(readingKey)||(!distinctReadings&&annotatedPoints.has(pointKey)))return;
+    annotatedPoints.add(pointKey);annotatedReadings.add(readingKey);
     if(kind==='p')annotationJobs.push({priority,place:()=>placeAnnotation(px,py,rows,color,arrowColor,side,priority,placement)});
   }
   function placeAnnotation(px,py,rows,color,arrowColor='#a855f7',side=null,priority=false,placement=null){
@@ -1262,19 +1270,24 @@ function chart(cv,kind){
   }
   const pinnedClumps=[...(highlightedClump||[]).map(r=>({r,placement:null,priority:false}))];
   for(const r of recentPins.values()){
-    const refs=r.references||[];
-    const visible=refs.map(q=>q.priceDay).filter(d=>d>=s0&&d<r.priceDay);
-    const boundary=visible.length?Math.max(L+pw*.4,Math.min(L+pw*.6,(X(Math.max(...visible))+X(r.priceDay))/2)):null;
-    for(const q of refs)pinnedClumps.push({r:q,placement:boundary===null?null:{max:boundary-2},priority:true});
-    pinnedClumps.push({r,placement:boundary===null?null:{min:boundary+2},priority:refs.length>0});
+    const comparisons=r.comparisons||[];
+    if(!comparisons.length){pinnedClumps.push({r,placement:null,priority:false});continue;}
+    // The highlighted spans and purple arrows are independent of the selector.
+    // Draw each span once, and keep every actual comparison point marked.
+    const spans=[r,...comparisons.map(q=>q.reference)].sort((a,b)=>a.start-b.start||a.end-b.end);
+    const merged=[];for(const q of spans){const last=merged.at(-1);if(last&&q.start<=last.end+1)last.end=Math.max(last.end,q.end);else merged.push({start:q.start,end:q.end});}
+    for(const q of merged){const first=Math.max(s0,q.start),last=Math.min(s0+win-1,q.end);if(first<=last){x.save();x.fillStyle='rgba(14,165,233,.09)';x.fillRect(X(first)-bw/2,Tp,X(last)-X(first)+bw,ph);x.restore();}}
+    const all=uniqueClumpReadings([r,...comparisons.flatMap(q=>[q.reference,q.divergence])]);
+    for(const q of all)pointArrow(kind==='p'?q.priceDay:q.fgDay,kind==='p'?q.price:q.fg,q.side);
+    for(const q of selectedClumpReadings(r))pinnedClumps.push({r:q,placement:null,priority:true,readingsOnly:true});
   }
-  for(const {r,placement,priority} of pinnedClumps){
+  for(const {r,placement,priority,readingsOnly=false} of pinnedClumps){
     const first=Math.max(s0,r.start),last=Math.min(s0+win-1,r.end);
-    if(first<=last){x.save();x.fillStyle='rgba(14,165,233,.09)';x.fillRect(X(first)-bw/2,Tp,X(last)-X(first)+bw,ph);x.restore()}
+    if(!readingsOnly&&first<=last){x.save();x.fillStyle='rgba(14,165,233,.09)';x.fillRect(X(first)-bw/2,Tp,X(last)-X(first)+bw,ph);x.restore()}
     const refDay=kind==='p'?r.priceDay:r.fgDay,refVal=kind==='p'?r.price:r.fg;
     if(refDay>=s0&&refDay<s0+win&&Number.isFinite(refVal)){
       const px=X(refDay),py=Y(refVal),color=referenceColor(r,r.side);x.save();x.fillStyle='#a855f7';x.strokeStyle='#a855f7';x.lineWidth=2;
-      annotation(px,py,readRows(r.priceDay,r.price,r.fgDay,r.fg),color,'#a855f7',r.side,priority,placement);x.restore();
+      annotation(px,py,readRows(r.priceDay,r.price,r.fgDay,r.fg),color,'#a855f7',r.side,priority,placement,readingsOnly);x.restore();
     }
   }
   for(const paint of macroLabels)paint();
@@ -1447,12 +1460,63 @@ function updateSetup(){
 updateSetup();
 const pinnedMetrics=new Map();
 const recentPins=new Map();
+// Display-only grouping. Every contributing day is an actual confirmed divergence
+// against this exact reference snapshot. Strong and non-signal days cannot enter
+// a divergence comparison's extremes.
+function clumpReadingKey(r){return [r.priceDay,r.fgDay,r.price,r.fg].join(':');}
+function uniqueClumpReadings(readings){const seen=new Set();return readings.filter(r=>{const key=clumpReadingKey(r);if(seen.has(key))return false;seen.add(key);return true;});}
+function buildClumpComparisons(group,side){
+ const byReference=new Map(),type='d'+side,better=(a,b)=>side==='buy'?a<b:a>b;
+ for(const {i,t} of group.rows){
+   if(t!==type)continue;
+   for(const ref of D.divergenceRefMatches?.[i]?.[side]||[]){
+     const key=clumpReadingKey(ref);let q=byReference.get(key);
+     if(!q){q={reference:{...ref,side},divergence:{start:i,end:i,price:C[i],fg:G[i],priceDay:i,fgDay:i,side,signalType:type},firstSignal:i};byReference.set(key,q);}
+     else{
+       q.reference.start=Math.min(q.reference.start,ref.start);q.reference.end=Math.max(q.reference.end,ref.end);
+       const d=q.divergence;d.end=i;
+       if(better(C[i],d.price)){d.price=C[i];d.priceDay=i;}
+       if(better(G[i],d.fg)){d.fg=G[i];d.fgDay=i;}
+     }
+   }
+ }
+ return [...byReference.values()].sort((a,b)=>a.reference.start-b.reference.start||a.reference.priceDay-b.reference.priceDay||a.reference.fgDay-b.reference.fgDay||a.firstSignal-b.firstSignal);
+}
+function selectedClumpReadings(r){
+ const q=r.comparisons?.[r.comparisonIndex||0];
+ return uniqueClumpReadings(q?[r,q.reference,q.divergence]:[r]);
+}
+function fitRecentClump(r){
+ const all=[r,...(r.comparisons||[]).flatMap(q=>[q.reference,q.divergence])];
+ const first=Math.min(...all.map(q=>Math.min(q.start,q.priceDay,q.fgDay))),last=Math.max(...all.map(q=>Math.max(q.end,q.priceDay,q.fgDay)));
+ win=Math.min(N,Math.max(win,last-first+10));
+ const target=Math.round((first+last)/2-(win-1)*.25);
+ const earliest=Math.max(0,last-win+1),latest=Math.min(first,N-win);
+ s0=earliest<=latest?Math.max(earliest,Math.min(latest,target)):Math.max(0,Math.min(N-win,Math.round(r.priceDay-(win-1)*.25)));
+}
+let comparisonControlsKey='';
+function updateClumpComparisons(){
+ const panel=$('clump-comparisons');const choices=[...recentPins].filter(([,r])=>r.comparisons?.length>1);
+ const key=JSON.stringify(choices.map(([id,r])=>[id,r.comparisonIndex,r.comparisons.length]));
+ if(key===comparisonControlsKey)return;comparisonControlsKey=key;panel.replaceChildren();panel.hidden=!choices.length;
+ for(const [id,r] of choices){
+   const row=document.createElement('div');row.className='clump-comparison';row.setAttribute('role','group');row.setAttribute('aria-label','Divergence comparisons for '+displayRange(dateOf(r.start),dateOf(r.end)));
+   const total=r.comparisons.length,index=r.comparisonIndex||0;
+   if(choices.length>1){const date=document.createElement('span');date.className='clump-comparison-date';date.textContent=displayRange(dateOf(r.start),dateOf(r.end));row.append(date);}
+   const label=document.createElement('span');label.textContent='Divergence '+(index+1)+'/'+total;label.setAttribute('aria-live','polite');
+   const step=(delta)=>{const btn=document.createElement('button');btn.type='button';btn.textContent=delta<0?'‹':'›';btn.disabled=index+delta<0||index+delta>=total;btn.setAttribute('aria-label',delta<0?'Previous divergence comparison':'Next divergence comparison');
+     btn.addEventListener('click',()=>{const live=recentPins.get(id);if(!live)return;const next=live.comparisonIndex+delta;if(next<0||next>=total)return;live.comparisonIndex=next;
+       const visible=selectedClumpReadings(live).every(q=>q.priceDay>=s0&&q.priceDay<s0+win&&q.fgDay>=s0&&q.fgDay<s0+win);if(!visible)fitRecentClump(live);draw();});return btn;};
+   row.append(step(-1),label,step(1));panel.append(row);
+ }
+}
 let highlightedClump=null;
 let highlightedClumpMode=null;
 let liveDivergence=null;
 let clearedAutoDay=null;
 function automaticReference(){return !cursorActive||clearedAutoDay===hov?null:D.divergenceRefMatches?.[hov];}
 function updatePinControls(){
+ updateClumpComparisons();
  const count=(cursorActive?1:0)+recentPins.size+pinnedMetrics.size+(highlightedClump?1:0)+(showLatestRefs?1:0)+(liveDivergence?1:0)+(automaticReference()?1:0);
  $('clear-pins').disabled=count===0;
  document.querySelectorAll('.show-clump').forEach(btn=>{const active=recentPins.has(btn.dataset.clumpKey);btn.setAttribute('aria-pressed',String(active));btn.textContent=active?'Clump shown':'Show clump'});
@@ -1606,21 +1670,15 @@ for(const group of displayGroups){
    const savedScrollY=window.scrollY;
    cursorActive=false;touchColumn=null;
    if(recentPins.has(key)){recentPins.delete(key);updatePinControls();draw();window.scrollTo(0,savedScrollY);return}
-   const r={start:group.start,end:group.end,side,signalType:strongest,price:priceExtreme,fg:fgExtreme,priceDay,fgDay};
+   let r={start:group.start,end:group.end,side,signalType:strongest,price:priceExtreme,fg:fgExtreme,priceDay,fgDay};
+   // A live developing DRC may have provisional reference readings beyond its
+   // last signal day. Use the actual eligible reference, when present.
+   if(group.completedDay===null){const own=(D.allEligibleRefs?.[N-1]?.[side]||[]).find(q=>q.start===group.start);if(own)r={...r,price:own.price,fg:own.fg,priceDay:own.priceDay,fgDay:own.fgDay};}
    if(strongest==='dbuy'||strongest==='dsell'){
-     const refs=new Map();
-     for(const {i} of group.rows)for(const ref of D.divergenceRefMatches?.[i]?.[side]||[]){
-       refs.set([ref.start,ref.end,ref.priceDay,ref.fgDay,ref.price,ref.fg].join(':'),{...ref,side});
-     }
-     r.references=[...refs.values()];
+     r.comparisons=buildClumpComparisons(group,side);r.comparisonIndex=0;
    }
    recentPins.set(key,r);
-   // Fit the selected clump and its historical divergence references together.
-   const first=Math.min(group.start,...(r.references||[]).map(q=>Math.min(q.start,q.priceDay,q.fgDay))),last=group.end;
-   win=Math.min(N,Math.max(win,last-first+10));
-   const target=Math.round((first+last)/2-(win-1)*.25);
-   const earliest=Math.max(0,last-win+1),latest=Math.min(first,N-win);
-   s0=earliest<=latest?Math.max(earliest,Math.min(latest,target)):Math.max(0,Math.min(N-win,Math.round((priceDay??first)-(win-1)*.25)));
+   fitRecentClump(r);
    cursorActive=false;updatePinControls();draw();window.scrollTo(0,savedScrollY);
  });
  const notes=document.createElement('span');notes.className='recent-clump-notes';const duration=group.end-group.start+1;notes.textContent='Duration: '+duration+(duration===1?' day':' days')+' · Signal days: '+new Set(group.rows.map(r=>r.i)).size;const meta=document.createElement('div');meta.className='recent-clump-meta';meta.appendChild(notes);if(group.completedDay===null){const developing=document.createElement('span');developing.className='recent-clump-developing';developing.textContent='Clump still developing';meta.appendChild(developing);}head.append(name,btn,dates,meta);card.appendChild(head);
