@@ -48,7 +48,6 @@ for(const button of document.querySelectorAll('[data-case]'))button.addEventList
     const sample=samples[button.dataset.case];
     await registration.showNotification(sample.title,{
       body:sample.body,
-      icon:new URL('../icon-192.png',location.href).href,
       tag:'btc-fg-notification-test',renotify:true,requireInteraction:true,
       data:{url:new URL('../index.html',location.href).href}
     });
