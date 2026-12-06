@@ -314,7 +314,18 @@ ul{padding-left:18px;margin:6px 0}
 #portfolio-research details[data-prchart="3"] .prinfogrid span span{width:8px!important;margin-right:2px!important}
 </style>
 <style>body #latest-readout > .latest-item.latest-item{padding-top:8px!important;padding-bottom:8px!important;}body #latest-readout > .latest-item.latest-item.has-source{padding-bottom:8px!important;}</style>
-<style>#dca-status{grid-column:1/-1;position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:30px;box-sizing:border-box;border:1px solid var(--border);border-radius:9px;background:var(--card);padding:3px 6px;font:600 13px/1.2 system-ui,sans-serif}#dca-status>span{grid-column:2;white-space:nowrap;color:var(--mut);font-family:system-ui,sans-serif;font-size:13px;font-weight:750}#dca-since{grid-column:3;justify-self:end;color:var(--mut);font:400 clamp(8px,2.35vw,10px)/1.2 system-ui,sans-serif;white-space:nowrap}#dca-state[data-on="true"]{color:#15803d}#dca-state[data-on="false"]{color:#b91c1c}</style>
+<style>
+#latest-readout .latest-signals{--signal-side-top:26px;position:relative}
+#dca-status{position:absolute;top:var(--signal-side-top);left:8px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;white-space:nowrap;color:var(--mut);font:600 12px/1 system-ui,sans-serif}
+#dca-status>span,#dca-state{display:block;margin:0;font:600 12px/1 system-ui,sans-serif}
+#dca-since{display:block;margin:0;color:var(--mut);font:400 8px/1.2 system-ui,sans-serif;white-space:nowrap}
+#dca-state[data-on="true"]{color:#15803d}#dca-state[data-on="false"]{color:#b91c1c}
+/* A full-width signal card on intermediate displays leaves room for both side controls. */
+@media (min-width:421px) and (max-width:1500px){#latest-readout{grid-template-columns:repeat(2,minmax(0,1fr))}#latest-readout .latest-signals{grid-column:1/-1}}
+/* Only when the actual text would collide, keep the side controls inside the card below the signal. */
+body #latest-readout>.latest-item.latest-signals.signal-sides-compact{padding-bottom:58px!important}
+#latest-readout .signal-sides-compact #dca-status,#latest-readout .signal-sides-compact #daily-notifications{top:calc(100% - 49px);bottom:auto}
+</style>
 <style>
 #today-heading{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;padding:12px 0;margin:0;width:100%;box-sizing:border-box}
 #today-heading .header-action{display:flex;align-items:center;justify-content:center;gap:4px;width:clamp(76px,24vw,91px);height:24px;box-sizing:border-box;max-width:100%;min-width:0;margin:0;padding:0 3px;border-radius:6px;color:var(--mut);font:500 clamp(10px,2.8vw,11px)/1 system-ui,sans-serif;white-space:nowrap}
@@ -325,23 +336,30 @@ ul{padding-left:18px;margin:6px 0}
 </style>
 <style id="daily-notification-style">
 .latest-item.latest-signals{position:relative}
-#daily-notifications{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;box-sizing:border-box;min-height:0;border:0;background:transparent;padding:0;font:500 10px/1.1 system-ui,sans-serif;color:var(--mut);text-align:right;z-index:1}
+#daily-notifications{position:absolute;top:var(--signal-side-top);right:8px;display:flex;flex-direction:column;align-items:flex-end;gap:3px;box-sizing:border-box;min-height:0;border:0;background:transparent;padding:0;font:500 10px/1.1 system-ui,sans-serif;color:var(--mut);text-align:right;z-index:1}
 #daily-notification-label{display:block;white-space:nowrap;font:400 10px/1.1 system-ui,sans-serif}
 #daily-notification-controls{display:flex;align-items:center;justify-content:flex-end;gap:6px}
-#daily-notification-bell{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#daily-notification-toggle{width:32px;height:18px;box-sizing:border-box;padding:0;border:1px solid #9ca3af;border-radius:20px;background:#495361;position:relative;flex:none;cursor:pointer;appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}#daily-notification-toggle::after{content:"";position:absolute;left:1px;top:1px;width:14px;height:14px;border-radius:50%;background:#e6e9ee;transition:transform .15s}#daily-notification-toggle[aria-checked="true"]{background:#15803d}#daily-notification-toggle[aria-checked="true"]::after{transform:translateX(14px)}#daily-notification-toggle:disabled{opacity:1;cursor:default}#daily-notification-toggle:focus:not(:focus-visible){outline:none}#daily-notification-toggle:focus-visible{outline:1px solid #9ca3af;outline-offset:2px}
+#daily-notification-toggle{width:32px;height:18px;box-sizing:border-box;padding:0;border:1px solid #9ca3af;border-radius:20px;background:#495361;position:relative;flex:none;cursor:pointer;appearance:none;-webkit-appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}#daily-notification-toggle::after{content:"";position:absolute;left:1px;top:1px;width:14px;height:14px;border-radius:50%;background:#e6e9ee;transition:transform .15s}#daily-notification-toggle:is([data-preview="on"],[aria-checked="true"]:not([data-preview="off"])){background:#15803d}#daily-notification-toggle:is([data-preview="on"],[aria-checked="true"]:not([data-preview="off"]))::after{transform:translateX(14px)}#daily-notification-toggle:disabled{opacity:1;cursor:default}#daily-notification-toggle:focus:not(:focus-visible){outline:none}#daily-notification-toggle:focus-visible{outline:1px solid #9ca3af;outline-offset:2px}
 #daily-notification-status{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important;border:0!important}
-#daily-notification-test{display:flex;align-items:center;justify-content:center;width:13px;height:18px;margin:0;padding:0;border:0;border-radius:3px;background:transparent;color:inherit;cursor:pointer;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-#daily-notification-test:focus:not(:focus-visible){outline:none}#daily-notification-test:focus-visible{outline:1px solid currentColor;outline-offset:2px}
 #daily-notification-dialog{box-sizing:border-box;width:min(340px,calc(100vw - 32px));max-width:100%;margin:auto;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--fg);font:400 14px/1.45 system-ui,sans-serif;text-align:left;box-shadow:0 8px 28px #0005}
 #daily-notification-dialog::backdrop{background:#0008}#daily-notification-dialog h3{margin:0 0 8px;font-size:16px}#daily-notification-dialog p{margin:0 0 14px;white-space:pre-line}#daily-notification-dialog .alert-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}#daily-notification-dialog button{font:inherit;padding:7px 10px;border-radius:6px;cursor:pointer}#daily-notification-dialog button[data-confirm]{border-color:#15803d;color:var(--fg)}
+
+#daily-notification-dialog.alert-compact{padding:12px}
+#daily-notification-dialog.alert-compact h3{margin:0 0 5px;font-size:16px;line-height:1.25}
+#daily-notification-dialog.alert-compact p{margin:0 0 6px;font-size:13px;line-height:1.35}
+#daily-notification-dialog.alert-compact .alert-actions{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:6px}
+#daily-notification-dialog.alert-compact .alert-help{display:block;border:0;padding:3px 0;background:transparent;color:var(--mut);font:400 12px/1.3 system-ui,sans-serif;text-align:left;box-shadow:none;-webkit-tap-highlight-color:transparent}
+#daily-notification-dialog.alert-compact .alert-help svg{width:12px;height:12px;vertical-align:middle;margin-left:3px;stroke:currentColor;fill:none;stroke-width:1.5;transition:transform .15s}
+#daily-notification-dialog.alert-compact .alert-help[aria-expanded="true"] svg{transform:rotate(180deg)}
+#daily-notification-dialog.alert-compact .alert-help-text{font-size:12px;line-height:1.4;margin:3px 0 6px;color:var(--mut)}
+#daily-notification-dialog.alert-compact .alert-ok{flex:none;padding:3px 12px;font-size:13px;line-height:1.35;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
 <script id="btc-update-status" type="application/json">{"waiting":false}</script>
 <h1 style="color:#F7931A">BTC Fear &amp; Greed Indicator</h1>
 <div id="today-heading"><button type="button" id="install-app" class="header-action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span>Install app</span></button><span id="today-date">—</span><button type="button" id="share-link" class="header-action"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 12 8-5M8 12l8 5"/><circle cx="5" cy="12" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="19" cy="19" r="3"/></svg><span>Share link</span></button></div>
-<section id="latest-readout" aria-label="Latest daily readings"><div class="latest-item has-source"><span>BTC daily open (UTC)</span><strong id="latest-btc">—</strong><a class="box-source" href="https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400" target="_blank" rel="noopener noreferrer" aria-label="BTC price source: Coinbase Exchange">Source: Coinbase</a></div><div class="latest-item has-source"><span>Fear &amp; Greed Index</span><div class="fg-reading-row"><strong id="latest-fg">—</strong><span id="latest-fg-category">—</span></div><a class="box-source" href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer" aria-label="Fear and Greed Index source: Alternative.me">Source: Alternative.me</a></div><div id="data-gap-warning" class="data-gap-warning" role="status" hidden></div><div class="latest-item latest-signals"><span>Today's Signal</span><div id="daily-notifications"><span id="daily-notification-label">Daily alerts</span><div id="daily-notification-controls"><button id="daily-notification-test" type="button" aria-label="Test notifications" title="Test notifications"><svg id="daily-notification-bell" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10h10c-2-2.2-1.7-3.3-1.7-5.2a3.3 3.3 0 0 0-6.6 0c0 1.9.3 3-1.7 5.2Z"/><path d="M6.1 12.2c.7 1 3.1 1 3.8 0"/></svg></button><button id="daily-notification-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="daily-notification-label" aria-describedby="daily-notification-status"></button></div><small id="daily-notification-status" role="status">Checking notification availability…</small></div><strong id="latest-signals">—</strong><small id="latest-signal-note"></small></div><div id="dca-status" role="status"><span>DCA Mode: <b id="dca-state">—</b></span><small id="dca-since"></small></div></section>
+<section id="latest-readout" aria-label="Latest daily readings"><div class="latest-item has-source"><span>BTC daily open (UTC)</span><strong id="latest-btc">—</strong><a class="box-source" href="https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400" target="_blank" rel="noopener noreferrer" aria-label="BTC price source: Coinbase Exchange">Source: Coinbase</a></div><div class="latest-item has-source"><span>Fear &amp; Greed Index</span><div class="fg-reading-row"><strong id="latest-fg">—</strong><span id="latest-fg-category">—</span></div><a class="box-source" href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener noreferrer" aria-label="Fear and Greed Index source: Alternative.me">Source: Alternative.me</a></div><div id="data-gap-warning" class="data-gap-warning" role="status" hidden></div><div class="latest-item latest-signals"><span>Today's Signal</span><div id="daily-notifications"><span id="daily-notification-label">Daily alerts</span><div id="daily-notification-controls"><button id="daily-notification-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="daily-notification-label" aria-describedby="daily-notification-status"></button></div><small id="daily-notification-status" role="status">Checking notification availability…</small></div><strong id="latest-signals">—</strong><small id="latest-signal-note"></small><div id="dca-status" role="status"><span>DCA Mode:</span><b id="dca-state">—</b><small id="dca-since"></small></div></div></section>
 
 <div id="main-indicator-chart" style="border:1px solid var(--border);border-radius:9px;padding:8px">
 <div class="row" id="ranges" style="margin-top:2px">
@@ -2017,22 +2035,23 @@ document.querySelectorAll('.rules-internal-link').forEach(a=>a.addEventListener(
 })();</script>
 <script id="daily-notification-client">
 (()=>{
- const group=document.getElementById('daily-notifications'), toggle=document.getElementById('daily-notification-toggle'), status=document.getElementById('daily-notification-status'), test=document.getElementById('daily-notification-test');
+ const group=document.getElementById('daily-notifications'), toggle=document.getElementById('daily-notification-toggle'), status=document.getElementById('daily-notification-status');
  let registration, server, publicKey, busy=false, pending, initialized=false;
  const display=(enabled,message='')=>{toggle.setAttribute('aria-checked',String(enabled));status.textContent=message;group.title=message||'';};
  const call=async(path,body)=>{const response=await fetch(server+path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)throw new Error('Notification service unavailable ('+response.status+').');return response.json();};
  function keyBytes(key){const raw=atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
  function support(){return isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}
- const help='On Android: open Settings > Apps > BTC F&G > Notifications, and allow notifications. If BTC F&G is not listed, check Chrome notifications instead. In Chrome, open the BTC F&G website, tap the icon beside the address, then Permissions > Notifications > Allow. Return here and try again.';
- function dialog(title,message,choices){
-   return new Promise(resolve=>{
+ const help='Hold the app icon, open Site settings or App info, and allow Notifications. If unavailable, check Android or Chrome notification settings. Then try again.';
+ function dialog(title,message,choices,onShown){
+   return new Promise((resolve,reject)=>{
      const d=document.createElement('dialog');d.id='daily-notification-dialog';d.setAttribute('aria-labelledby','daily-notification-dialog-title');
      const h=document.createElement('h3');h.id='daily-notification-dialog-title';h.textContent=title;
      const p=document.createElement('p');p.textContent=message;
      const actions=document.createElement('div');actions.className='alert-actions';
      let done=false;function finish(value){if(done)return;done=true;d.remove();resolve(value);}
-     for(const [label,value] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;if(value===true)b.dataset.confirm='';b.addEventListener('click',()=>finish(value));actions.append(b);}
+     for(const [label,value] of choices){const b=document.createElement('button');b.type='button';b.textContent=label;if(value===true)b.dataset.confirm='';b.disabled=!!onShown;b.addEventListener('click',()=>finish(value));actions.append(b);}
      d.append(h,p,actions);d.addEventListener('cancel',e=>{e.preventDefault();finish(false);});document.body.append(d);d.showModal();
+     if(onShown)Promise.resolve().then(onShown).then(()=>{if(!done)for(const b of actions.children)b.disabled=false;}).catch(error=>{if(!done){done=true;d.remove();reject(error);}});
    });
  }
  const blocked=()=>dialog('Allow notifications',help,[['OK',false]]);
@@ -2054,45 +2073,108 @@ document.querySelectorAll('.rules-internal-link').forEach(a=>a.addEventListener(
    if(!support())throw new Error('Web Push is unavailable in this browser.');
    // Invoke directly during the tap, before waiting for server requests.
    const p=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
-   if(p!=='granted'){display(false,'Notifications are blocked.');await blocked();return false;}
+   if(p!=='granted'){toggle.removeAttribute('data-preview');display(false,'Notifications are blocked.');await blocked();return false;}
    return true;
  }
- async function testDisplay(){
-   try{await registration.showNotification('BTC F&G — Test alert',{body:'Notification display test. This is not a daily signal.',tag:'btc-fg-test',icon:new URL('./icon-192.png',registration.scope).href});}
-   catch{await blocked();return false;}
-   const ok=await dialog('Test notification','Check your notification shade. Did you receive the BTC F&G test alert?',[['Not received',false],['Received',true]]);
-   if(!ok)await blocked();
-   return ok;
+ function testReading(){
+   const date=new Date().toISOString().slice(0,10), i=N-1;
+   const waiting=JSON.parse(document.getElementById('btc-update-status').textContent).waiting;
+   if(waiting!==false||i<1||dateOf(i)!==date||!Number.isFinite(C[i])||C[i]<=0||!Number.isInteger(G[i])||G[i]<0||G[i]>100)return null;
+   const labels={buy:'BUY',sbuy:'Strong BUY',sell:'SELL',ssell:'Strong SELL',dbuy:'Divergence BUY',dsell:'Divergence SELL'};
+   const types=sigAt[i]||[];if(types.length>1)throw new Error('Multiple signals; cannot prepare test alert.');
+   const type=types[0];if(type&&!labels[type])throw new Error('Unknown signal.');let count=0;
+   for(let j=i;j>=0;j--){if(!Number.isFinite(C[j])||!Number.isFinite(G[j]))break;const ts=sigAt[j]||[];const matches=!type?!ts.length:type==='buy'||type==='sbuy'?ts.some(t=>t==='buy'||t==='sbuy'):type==='sell'||type==='ssell'?ts.some(t=>t==='sell'||t==='ssell'):ts.includes(type);if(!matches)break;count++;}
+   const pct=(a,b)=>{if(!Number.isFinite(a)||!Number.isFinite(b)||b===0)return 'n/a';const p=(a/b-1)*100,rounded=Math.round(Math.abs(p)*100)/100;return (rounded===0?'':p>0?'+':'−')+rounded.toFixed(2)+'%';};
+   return {date,fg:G[i],body:`${type?labels[type]:'None'} (${count} ${count===1?'day':'days'})\nBTC open: $${Math.round(C[i]).toLocaleString('en-US')} (${pct(C[i],C[i-1])})\nF&G: ${G[i]} (${pct(G[i],G[i-1])})`};
+ }
+ function testIcon(value){
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=192;const ctx=canvas.getContext('2d'),digits=String(value);
+   ctx.font='700 160px Arial, sans-serif';ctx.textBaseline='alphabetic';const m=ctx.measureText(digits);
+   const w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+   ctx.translate(96,96);const scale=Math.min(176/w,176/h);ctx.scale(scale,scale);ctx.fillStyle=fgColor(value);
+   ctx.fillText(digits,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+   return canvas.toDataURL('image/png');
+ }
+ async function activationDialog(reading){
+   let message='You should receive a test notification with today\'s readings.';
+   if(!reading)message='Today\'s verified readings are not available yet. A test notification cannot be sent until both readings are available.';
+   else{
+     let icon;try{icon=testIcon(reading.fg);}catch{icon=new URL('./icon-192.png',registration.scope).href;}
+     try{await registration.showNotification('Signal: (test)',{body:reading.body,tag:'btc-fg-test',renotify:true,icon,data:{date:reading.date}});}
+     catch{message='The test notification could not be displayed.';}
+   }
+   return new Promise(resolve=>{
+     const d=document.createElement('dialog');d.id='daily-notification-dialog';d.className='alert-compact';d.setAttribute('aria-labelledby','daily-notification-dialog-title');
+     const h=document.createElement('h3');h.id='daily-notification-dialog-title';h.textContent='Daily alerts enabled';
+     const p=document.createElement('p');p.textContent=message;
+     const explanation=document.createElement('p');explanation.id='daily-alert-help-text';explanation.className='alert-help-text';explanation.hidden=true;explanation.textContent='Hold the app icon, select Site settings or App info, and allow notifications. If unavailable, check your Android or Chrome notification settings. Then turn Daily alerts off and back on.';
+     const actions=document.createElement('div');actions.className='alert-actions';
+     const helpButton=document.createElement('button');helpButton.type='button';helpButton.className='alert-help';helpButton.setAttribute('aria-expanded','false');helpButton.setAttribute('aria-controls',explanation.id);helpButton.innerHTML='Didn\'t receive a notification?<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>';
+     helpButton.addEventListener('click',()=>{explanation.hidden=!explanation.hidden;helpButton.setAttribute('aria-expanded',String(!explanation.hidden));});
+     const ok=document.createElement('button');ok.type='button';ok.className='alert-ok';ok.textContent='OK';
+     let done=false;function finish(){if(done)return;done=true;d.remove();resolve();}
+     ok.addEventListener('click',finish);d.addEventListener('cancel',e=>{e.preventDefault();finish();});
+     actions.append(helpButton,ok);d.append(h,p,explanation,actions);document.body.append(d);d.showModal();
+   });
  }
  async function run(task){
    if(busy)return;busy=true;toggle.setAttribute('aria-busy','true');
-   try{await task();}catch(error){status.textContent=error.message;await dialog('Daily alerts',error.message,[['OK',false]]);}
-   finally{busy=false;toggle.removeAttribute('aria-busy');}
+   try{await task();}catch(error){toggle.removeAttribute('data-preview');status.textContent=error.message;await dialog('Daily alerts',error.message,[['OK',false]]);}
+   finally{busy=false;toggle.removeAttribute('aria-busy');toggle.removeAttribute('data-preview');}
  }
- toggle.addEventListener('click',()=>run(async()=>{
+ toggle.addEventListener('click',()=>{
+   if(busy)return;
+   const desired=toggle.getAttribute('aria-checked')!=='true';
+   toggle.dataset.preview=desired?'on':'off';
+   run(async()=>{
    if(!support())throw new Error('Web Push is unavailable in this browser.');
    // Request permission while the gesture is active, even if startup is still pending.
-   if(Notification.permission!=='granted'&&!await permission())return;
+   if(desired&&Notification.permission!=='granted'&&!await permission())return;
    await ensure();
-   const wasOn=toggle.getAttribute('aria-checked')==='true';
-   if(wasOn){
+   if(!desired){
      const subscription=await registration.pushManager.getSubscription();
      if(subscription){await call('/unsubscribe',subscription.toJSON());const check=await call('/status',subscription.toJSON());if(check.enabled!==false)throw new Error('Could not confirm that alerts were disabled.');try{await subscription.unsubscribe();}catch{}}
      display(false);try{for(const n of await registration.getNotifications({tag:'btc-fg-daily'}))n.close();}catch{}return;
    }
-   if(!await testDisplay()){display(false,'Notification display not confirmed.');return;}
+   const reading=testReading();
    if(Notification.permission!=='granted'){display(false);await blocked();return;}
    let subscription=await registration.pushManager.getSubscription();
    if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
    await call('/subscribe',subscription.toJSON());
    const check=await call('/status',subscription.toJSON());if(check.enabled!==true)throw new Error('The notification server did not confirm your subscription.');
    display(true,'Daily alerts enabled.');
- }));
- test.addEventListener('click',()=>run(async()=>{if(!await permission())return;await ensure();await testDisplay();}));
+   toggle.removeAttribute('data-preview');
+   await activationDialog(reading);
+   });
+ });
  function permissionChanged(){if(support()&&Notification.permission!=='granted')display(false,'Notifications are blocked or not yet allowed.');}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)permissionChanged();});
  if(navigator.permissions?.query)navigator.permissions.query({name:'notifications'}).then(p=>p.addEventListener('change',permissionChanged)).catch(()=>{});
  ensure().catch(error=>{if(!busy)display(false,error.message);});
+})();
+</script>
+<script id="signal-side-layout">
+(()=>{
+ const card=document.querySelector('#latest-readout .latest-signals'),dca=document.getElementById('dca-status'),alerts=document.getElementById('daily-notifications'),signal=document.getElementById('latest-signals'),note=document.getElementById('latest-signal-note');
+ if(!card||!dca||!alerts||!signal||!note)return;
+ const intersects=(a,b)=>a.left<b.right+3&&a.right>b.left-3&&a.top<b.bottom+2&&a.bottom>b.top-2;
+ let queued=false;
+ function layout(){
+  queued=false;
+  const frame=card.getBoundingClientRect(),top=frame.top+card.clientTop+26;
+  // Test the proposed absolute positions even when the compact fallback is active.
+  const sides=[dca,alerts].map(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top,bottom:top+r.height};});
+  const textNodes=[card.querySelector(':scope > span'),signal,note].filter(Boolean);
+  const collisions=textNodes.some(el=>{const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let t;while(t=walker.nextNode()){if(!t.textContent.trim())continue;const range=document.createRange();range.selectNodeContents(t);if(Array.from(range.getClientRects()).some(r=>r.width>0&&r.height>0&&sides.some(side=>intersects(r,side))))return true;}return false;});
+  // The fallback adds bottom space; evaluate the unpadded card height while it is active.
+  const baseBottom=frame.bottom-(card.classList.contains('signal-sides-compact')?50:0);
+  const fallback=collisions||sides.some(side=>side.bottom>baseBottom-4);
+  card.classList.toggle('signal-sides-compact',fallback);
+ }
+ function schedule(){if(!queued){queued=true;requestAnimationFrame(layout);}}
+ new ResizeObserver(schedule).observe(card);
+ const observer=new MutationObserver(schedule);for(const el of [signal,note,dca])observer.observe(el,{subtree:true,childList:true,characterData:true});
+ window.addEventListener('resize',schedule);schedule();
 })();
 </script>
 </body>
