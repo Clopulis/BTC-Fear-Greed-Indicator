@@ -10,9 +10,9 @@
 </style>
 </head>
 <body><main>
-<h1>BTC F&amp;G — Notification test · v8</h1>
+<h1>BTC F&amp;G — Notification test · v9</h1>
 <p>These are fictional test readings, not today's market data. Choose a test, allow notifications if prompted, then lock your phone or check your notification tray. Each test replaces the previous test notification.</p>
-<p>The notification icon uses Alternative.me’s live Fear &amp; Greed gauge. Its reading may differ from the fictional test readings.</p>
+<p>The notification icon shows the same fictional F&amp;G reading as the notification text, using the indicator’s category colors.</p>
 <button data-case="five" disabled>Test five-digit BTC open</button>
 <button data-case="six" disabled>Test six-digit BTC open</button>
 <button data-case="none" disabled>Test no signal</button>
@@ -27,6 +27,28 @@ const samples={
   six:{title:"Signal:",body:'Divergence BUY (5 days)\nBTC open: $125,600 (−2.30%)\nF&G: 17 (+13.33%)'},
   none:{title:"Signal:",body:'None (37 days)\nBTC open: $125,600 (+0.85%)\nF&G: 50 (0.00%)'}
 };
+
+// Render a transparent PNG with only the category-colored F&G digits.
+const FG_CATEGORIES=[['Excessive Fear',0,12,'#b91c1c'],['Extreme Fear',13,25,'#ef4444'],['Fear',26,46,'#f97316'],['Neutral',47,54,'#eab308'],['Greed',55,75,'#84cc16'],['Extreme Greed',76,79,'#16a34a'],['Excessive Greed',80,100,'#047857']];
+function numberIcon(value){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=192;
+  const ctx=canvas.getContext('2d');
+  const digits=String(value);
+  const category=FG_CATEGORIES.find(([,lo,hi])=>value>=lo&&value<=hi);
+  if(!category)throw new Error('Invalid F&G reading');
+  ctx.font='700 160px Arial, sans-serif';
+  ctx.textBaseline='alphabetic';
+  const m=ctx.measureText(digits);
+  const w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;
+  const h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
+  const scale=Math.min(176/w,176/h);
+  ctx.translate(96,96);
+  ctx.scale(scale,scale);
+  ctx.fillStyle=category[3];
+  ctx.fillText(digits,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+  return canvas.toDataURL('image/png');
+}
 const status=document.getElementById('status');
 const buttons=[...document.querySelectorAll('button')];
 let registration;
@@ -49,7 +71,7 @@ for(const button of document.querySelectorAll('[data-case]'))button.addEventList
     const sample=samples[button.dataset.case];
     await registration.showNotification(sample.title,{
       body:sample.body,
-      icon:'https://alternative.me/crypto/fear-and-greed-index.png',
+      icon:numberIcon(Number(sample.body.match(/F&G: (\d+)/)[1])),
       tag:'btc-fg-notification-test',renotify:true,requireInteraction:true,
       data:{url:new URL('../index.html',location.href).href}
     });
