@@ -317,8 +317,8 @@ ul{padding-left:18px;margin:6px 0}
 <style>
 #latest-readout .latest-signals{--signal-side-top:26px;position:relative}
 #dca-status{position:absolute;top:var(--signal-side-top);left:8px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;white-space:nowrap;color:var(--mut);font:600 12px/1 system-ui,sans-serif}
-#dca-status>span,#dca-state{display:block;margin:0;font:600 12px/1 system-ui,sans-serif}
-#dca-since{display:block;margin:0;color:var(--mut);font:400 9px/1.2 system-ui,sans-serif;white-space:nowrap}
+#dca-status>span,#dca-state{display:block;margin:0;font:750 13px/1 system-ui,sans-serif}
+#dca-since{display:block;margin:0;color:var(--mut);font:400 10px/1.2 system-ui,sans-serif;white-space:nowrap}
 #dca-state[data-on="true"]{color:#15803d}#dca-state[data-on="false"]{color:#b91c1c}
 /* A full-width signal card on intermediate displays leaves room for both side controls. */
 @media (min-width:421px) and (max-width:1500px){#latest-readout{grid-template-columns:repeat(2,minmax(0,1fr))}#latest-readout .latest-signals{grid-column:1/-1}}
@@ -821,7 +821,7 @@ function runUnified(input,n=input.C.length,trace=false){return rrEngine(input,n,
 const N=D.c.length,C=D.c,G=D.g;
 const $=id=>document.getElementById(id);
 // Current DCA status uses the same signal precedence and initial mode as the simulations.
-(()=>{const flags=Array.from({length:N},()=>[]);for(const [i,t] of D.s)flags[i].push(t);let on=false,since=null;for(let i=0;i<N;i++){const t=flags[i].find(t=>t.startsWith('d'))||flags[i][0];if(!t)continue;const next=t.endsWith('buy');if(next!==on){on=next;since=i;}}const state=$('dca-state');state.textContent=on?'ON':'OFF';state.dataset.on=String(on);$('dca-since').textContent=since===null?'':'Since: '+new Date(Date.parse(D.start)+since*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});})();
+(()=>{const flags=Array.from({length:N},()=>[]);for(const [i,t] of D.s)flags[i].push(t);let on=false,since=null;for(let i=0;i<N;i++){const t=flags[i].find(t=>t.startsWith('d'))||flags[i][0];if(!t)continue;const next=t.endsWith('buy');if(next!==on){on=next;since=i;}}const state=$('dca-state');state.textContent=on?'ON':'OFF';state.dataset.on=String(on);$('dca-since').textContent=since===null?'':'Since: '+new Date(Date.parse(D.start)+since*86400000).toLocaleDateString('en-US',{month:'2-digit',day:'2-digit',year:'numeric',timeZone:'UTC'});})();
 
 const FG_CATEGORIES=[['Excessive Fear',0,12,'#b91c1c'],['Extreme Fear',13,25,'#ef4444'],['Fear',26,46,'#f97316'],['Neutral',47,54,'#eab308'],['Greed',55,75,'#84cc16'],['Extreme Greed',76,79,'#16a34a'],['Excessive Greed',80,100,'#047857']];
 const fgCategory=v=>Number.isFinite(v)?FG_CATEGORIES.find(c=>v>=c[1]&&v<=c[2]):null;
@@ -2093,12 +2093,19 @@ document.querySelectorAll('.rules-internal-link').forEach(a=>a.addEventListener(
    const variation=dailyDataVariation(C,G,i);
    return {date,fg:G[i],body:`${type?labels[type]:'None'} (${count} ${count===1?'day':'days'})\nBTC open: $${Math.round(C[i]).toLocaleString('en-US')} (${variation.btc})\nF&G: ${G[i]} (${variation.fg})`};
  }
+ function drawFgNotificationMeter(ctx,value,color){
+ ctx.save();ctx.scale(192/76,192/76);
+ ctx.lineWidth=5;ctx.lineCap='round';
+ ctx.beginPath();ctx.arc(38,37,27,Math.PI,2*Math.PI);ctx.strokeStyle='#4b4e55';ctx.stroke();
+ if(value>0){ctx.beginPath();ctx.arc(38,37,27,Math.PI,Math.PI+Math.PI*value/100);ctx.strokeStyle=color;ctx.stroke();}
+ ctx.textAlign='center';ctx.textBaseline='alphabetic';
+ ctx.font='400 10px Arial, sans-serif';ctx.fillStyle='#a9adb4';ctx.fillText('F&G',38,29);
+ ctx.font='750 29px Arial, sans-serif';ctx.fillStyle=color;ctx.fillText(String(value),38,56);
+ ctx.restore();
+}
  function testIcon(value){
-   const canvas=document.createElement('canvas');canvas.width=canvas.height=192;const ctx=canvas.getContext('2d'),digits=String(value);
-   ctx.font='700 160px Arial, sans-serif';ctx.textBaseline='alphabetic';const m=ctx.measureText(digits);
-   const w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
-   ctx.translate(96,96);const scale=Math.min(80/w,80/h);ctx.scale(scale,scale);ctx.fillStyle=fgColor(value);
-   ctx.fillText(digits,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=192;
+   drawFgNotificationMeter(canvas.getContext('2d'),value,fgColor(value));
    return canvas.toDataURL('image/png');
  }
  async function activationDialog(reading){

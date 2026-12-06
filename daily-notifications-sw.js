@@ -2,13 +2,19 @@
 self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 const FG_CATEGORIES=[['Excessive Fear',0,12,'#b91c1c'],['Extreme Fear',13,25,'#ef4444'],['Fear',26,46,'#f97316'],['Neutral',47,54,'#eab308'],['Greed',55,75,'#84cc16'],['Extreme Greed',76,79,'#16a34a'],['Excessive Greed',80,100,'#047857']];
+function drawFgNotificationMeter(ctx,value,color){
+ ctx.save();ctx.scale(192/76,192/76);
+ ctx.lineWidth=5;ctx.lineCap='round';
+ ctx.beginPath();ctx.arc(38,37,27,Math.PI,2*Math.PI);ctx.strokeStyle='#4b4e55';ctx.stroke();
+ if(value>0){ctx.beginPath();ctx.arc(38,37,27,Math.PI,Math.PI+Math.PI*value/100);ctx.strokeStyle=color;ctx.stroke();}
+ ctx.textAlign='center';ctx.textBaseline='alphabetic';
+ ctx.font='400 10px Arial, sans-serif';ctx.fillStyle='#a9adb4';ctx.fillText('F&G',38,29);
+ ctx.font='750 29px Arial, sans-serif';ctx.fillStyle=color;ctx.fillText(String(value),38,56);
+ ctx.restore();
+}
 async function numberIcon(value){
  const category=FG_CATEGORIES.find(([,lo,hi])=>value>=lo&&value<=hi);if(!category)throw new Error('Invalid F&G value');
- const canvas=new OffscreenCanvas(192,192),ctx=canvas.getContext('2d'),digits=String(value);
- ctx.font='700 160px Arial, sans-serif';ctx.textBaseline='alphabetic';const m=ctx.measureText(digits);
- const w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
- ctx.translate(96,96);const scale=Math.min(80/w,80/h);ctx.scale(scale,scale);ctx.fillStyle=category[3];
- ctx.fillText(digits,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+ const canvas=new OffscreenCanvas(192,192);drawFgNotificationMeter(canvas.getContext('2d'),value,category[3]);
  const bytes=new Uint8Array(await (await canvas.convertToBlob({type:'image/png'})).arrayBuffer());let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return 'data:image/png;base64,'+btoa(binary);
 }
 self.addEventListener('push',event=>event.waitUntil((async()=>{
