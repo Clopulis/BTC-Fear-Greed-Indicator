@@ -1,1 +1,65 @@
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#12161c">
+<title>BTC F&amp;G — Notification test</title>
+<style>
+:root{color-scheme:dark}body{margin:0;padding:22px;background:#12161c;color:#e6e9ee;font:15px/1.5 system-ui,sans-serif}main{max-width:460px;margin:0 auto}h1{font-size:20px}p{color:#bcbcbc}button{width:100%;margin:7px 0;padding:12px;border:1px solid #495361;border-radius:8px;background:#1b212a;color:inherit;font:inherit;cursor:pointer}button:disabled{opacity:.45}#status{min-height:3em;font-size:13px}a{color:#bcbcbc}
+</style>
+</head>
+<body><main>
+<h1>BTC F&amp;G — Notification test</h1>
+<p>These are fictional test readings, not today's market data. Choose a test, allow notifications if prompted, then lock your phone or check your notification tray. Each test replaces the previous test notification.</p>
+<button data-case="five" disabled>Test five-digit BTC open</button>
+<button data-case="six" disabled>Test six-digit BTC open</button>
+<button data-case="none" disabled>Test no signal</button>
+<button id="clear" disabled>Clear test notification</button>
+<p id="status" role="status">Preparing notification test…</p>
+<a href="../index.html">Return to BTC F&amp;G</a>
+</main>
+<script>
+'use strict';
+const samples={
+  five:{title:"Today's signal: Divergence BUY  Day 5",body:'BTC open: $42,500 (−2.30%)  F&G: 17 (+13.33%)'},
+  six:{title:"Today's signal: Divergence BUY  Day 5",body:'BTC open: $125,600 (−2.30%)  F&G: 17 (+13.33%)'},
+  none:{title:"Today's signal: No signal",body:'BTC open: $125,600 (+0.85%)  F&G: 50 (0.00%)'}
+};
+const status=document.getElementById('status');
+const buttons=[...document.querySelectorAll('button')];
+let registration;
+function setEnabled(value){buttons.forEach(button=>button.disabled=!value)}
+async function prepare(){
+  if(!window.isSecureContext || !('serviceWorker' in navigator) || !('Notification' in window)){
+    status.textContent='This test requires HTTPS and a browser with service worker notifications (such as Chrome on Android).';return;
+  }
+  try{
+    registration=await navigator.serviceWorker.register('./sw.js',{scope:'./'});
+    registration=await navigator.serviceWorker.ready;
+    if(registration.scope!==new URL('./',location.href).href)throw new Error('Unexpected service worker scope. Reload this page.');
+    setEnabled(true);status.textContent='Ready. Select a test.';
+  }catch(error){status.textContent='Could not prepare the test: '+error.message;}
+}
+for(const button of document.querySelectorAll('[data-case]'))button.addEventListener('click',async()=>{
+  try{
+    const permission=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
+    if(permission!=='granted'){status.textContent='Notifications are not allowed. Enable them in your browser or Android notification settings.';return;}
+    const sample=samples[button.dataset.case];
+    await registration.showNotification(sample.title,{
+      body:sample.body,
+      icon:new URL('../icon-192.png',location.href).href,
+      tag:'btc-fg-notification-test',renotify:true,requireInteraction:true,
+      data:{url:new URL('../index.html',location.href).href}
+    });
+    status.textContent='Test notification sent. Check your notification tray and lock screen. Android controls the actual layout.';
+  }catch(error){status.textContent='Notification could not be shown: '+error.message;}
+});
+document.getElementById('clear').addEventListener('click',async()=>{
+  try{
+    for(const notification of await registration.getNotifications({tag:'btc-fg-notification-test'}))notification.close();
+    status.textContent='Test notification cleared.';
+  }catch(error){status.textContent='Could not clear notification: '+error.message;}
+});
+prepare();
+</script></body></html>
