@@ -7,7 +7,7 @@ async function numberIcon(value){
  const canvas=new OffscreenCanvas(192,192),ctx=canvas.getContext('2d'),digits=String(value);
  ctx.font='700 160px Arial, sans-serif';ctx.textBaseline='alphabetic';const m=ctx.measureText(digits);
  const w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
- ctx.translate(96,96);const scale=Math.min(120/w,120/h);ctx.scale(scale,scale);ctx.fillStyle=category[3];
+ ctx.translate(96,96);const scale=Math.min(80/w,80/h);ctx.scale(scale,scale);ctx.fillStyle=category[3];
  ctx.fillText(digits,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
  const bytes=new Uint8Array(await (await canvas.convertToBlob({type:'image/png'})).arrayBuffer());let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return 'data:image/png;base64,'+btoa(binary);
 }
