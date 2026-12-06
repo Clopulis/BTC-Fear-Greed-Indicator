@@ -25,7 +25,6 @@ jobs:
           const server='https://btc-daily-alerts.marcwines94.workers.dev';
           const day=()=>new Date().toISOString().slice(0,10);
           const labels={buy:'BUY',sbuy:'Strong BUY',sell:'SELL',ssell:'Strong SELL',dbuy:'Divergence BUY',dsell:'Divergence SELL'};
-          function pct(a,b){if(!Number.isFinite(a)||!Number.isFinite(b)||b===0)return 'n/a';const p=(a/b-1)*100,rounded=Math.round(Math.abs(p)*100)/100;return (rounded===0?'':p>0?'+':'−')+rounded.toFixed(2)+'%';}
           function getReading(html,date){
             const match=html.match(/^const D=(\{[^\n]*\});$/m),state=html.match(/<script id="btc-update-status" type="application\/json">([^<]+)<\/script>/);
             if(!match||!state||JSON.parse(state[1]).waiting!==false)return null;
@@ -43,7 +42,13 @@ jobs:
             const type=types[0];let count=0;
             for(let j=i;j>=0;j--){if(!Number.isFinite(d.c[j])||!Number.isFinite(d.g[j]))break;const ts=byDay.get(j)||[];const matches=!type?!ts.length:type==='buy'||type==='sbuy'?ts.some(t=>t==='buy'||t==='sbuy'):type==='sell'||type==='ssell'?ts.some(t=>t==='sell'||t==='ssell'):ts.includes(type);if(!matches)break;count++;}
             if(type&&!labels[type])throw new Error('Unknown signal');
-            return {date,fg:d.g[i],body:`${type?labels[type]:'None'} (${count} ${count===1?'day':'days'})\nBTC open: $${Math.round(d.c[i]).toLocaleString('en-US')} (${pct(d.c[i],d.c[i-1])})\nF&G: ${d.g[i]} (${pct(d.g[i],d.g[i-1])})`};
+            const variationStart=html.indexOf('function dailyDataVariation(C,G,i){');
+            const variationEnd=html.indexOf('\n// End Daily Data variation.',variationStart);
+            if(variationStart<0||variationEnd<0)throw new Error('Daily Data variation function missing');
+            const variationSource=html.slice(variationStart,variationEnd);
+            if(crypto.createHash('sha256').update(variationSource).digest('hex')!=='fb1a941595524420d04730bf3cb3bb515dd3f38502c8eac66f92575d2f755cff')throw new Error('Daily Data variation function changed: review sender before sending');
+            const variation=vm.runInNewContext(variationSource+'\n;dailyDataVariation(C,G,i)',{C:d.c,G:d.g,i},{timeout:1000});
+            return {date,fg:d.g[i],body:`${type?labels[type]:'None'} (${count} ${count===1?'day':'days'})\nBTC open: $${Math.round(d.c[i]).toLocaleString('en-US')} (${variation.btc})\nF&G: ${d.g[i]} (${variation.fg})`};
           }
           async function token(){
             const u=new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);u.searchParams.set('audience',server);
