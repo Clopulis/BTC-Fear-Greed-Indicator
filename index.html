@@ -318,7 +318,7 @@ ul{padding-left:18px;margin:6px 0}
 #latest-readout .latest-signals{--signal-side-top:26px;position:relative}
 #dca-status{position:absolute;top:var(--signal-side-top);left:8px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;white-space:nowrap;color:var(--mut);font:600 12px/1 system-ui,sans-serif}
 #dca-status>span,#dca-state{display:block;margin:0;font:600 12px/1 system-ui,sans-serif}
-#dca-since{display:block;margin:0;color:var(--mut);font:400 8px/1.2 system-ui,sans-serif;white-space:nowrap}
+#dca-since{display:block;margin:0;color:var(--mut);font:400 9px/1.2 system-ui,sans-serif;white-space:nowrap}
 #dca-state[data-on="true"]{color:#15803d}#dca-state[data-on="false"]{color:#b91c1c}
 /* A full-width signal card on intermediate displays leaves room for both side controls. */
 @media (min-width:421px) and (max-width:1500px){#latest-readout{grid-template-columns:repeat(2,minmax(0,1fr))}#latest-readout .latest-signals{grid-column:1/-1}}
@@ -2091,7 +2091,7 @@ document.querySelectorAll('.rules-internal-link').forEach(a=>a.addEventListener(
    const canvas=document.createElement('canvas');canvas.width=canvas.height=192;const ctx=canvas.getContext('2d'),digits=String(value);
    ctx.font='700 160px Arial, sans-serif';ctx.textBaseline='alphabetic';const m=ctx.measureText(digits);
    const w=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,h=m.actualBoundingBoxAscent+m.actualBoundingBoxDescent;
-   ctx.translate(96,96);const scale=Math.min(176/w,176/h);ctx.scale(scale,scale);ctx.fillStyle=fgColor(value);
+   ctx.translate(96,96);const scale=Math.min(120/w,120/h);ctx.scale(scale,scale);ctx.fillStyle=fgColor(value);
    ctx.fillText(digits,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
    return canvas.toDataURL('image/png');
  }
