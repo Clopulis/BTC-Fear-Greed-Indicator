@@ -1644,14 +1644,20 @@ function appendDivergenceCell(row,i,types){
  }
  if(!count)td.textContent='—';row.appendChild(td);
 }
+// Daily Data variation: shared by the table and notification sender.
+function dailyDataVariation(C,G,i){
+ const pct=i>0&&Number.isFinite(C[i])&&Number.isFinite(C[i-1])&&C[i-1]>0?100*(C[i]/C[i-1]-1):null;
+ const diff=i>0&&Number.isFinite(G[i])&&Number.isFinite(G[i-1])?G[i]-G[i-1]:null;
+ const signed=(v,d)=>v==null?'—':(v>=0?'+':'')+v.toFixed(d);
+ return {btc:pct==null?'—':signed(pct,2)+'%',fg:signed(diff,0)};
+}
+// End Daily Data variation.
 function makeRow(table,i){
  const r=document.createElement('tr');r.dataset.i=i;
  const cell=(value,color)=>{const td=document.createElement('td');td.textContent=value;if(color)td.style.color=color;r.appendChild(td)};
  cell(displayDay(i));cell(money(C[i]));
- const pct=i>0&&Number.isFinite(C[i])&&Number.isFinite(C[i-1])&&C[i-1]>0?100*(C[i]/C[i-1]-1):null;
- const diff=i>0&&Number.isFinite(G[i])&&Number.isFinite(G[i-1])?G[i]-G[i-1]:null;
- const signed=(v,d)=>v==null?'—':(v>=0?'+':'')+v.toFixed(d);
- cell(pct==null?'—':signed(pct,2)+'%');cell(G[i]==null?'n/a':String(G[i]),fgColor(G[i]));cell(signed(diff,0));
+ const variation=dailyDataVariation(C,G,i);
+ cell(variation.btc);cell(G[i]==null?'n/a':String(G[i]),fgColor(G[i]));cell(variation.fg);
  const td=document.createElement('td');const types=sigAt[i]||[];
  if(!types.length)td.textContent='—';else types.forEach(t=>{const sp=document.createElement('span');sp.textContent=T[t][0];sp.style.color=T[t][1];sp.style.fontWeight='600';td.appendChild(sp)});
  td.title=types.map(t=>T[t][0]).join(' · ');r.appendChild(td);appendDivergenceCell(r,i,types);
@@ -2084,8 +2090,8 @@ document.querySelectorAll('.rules-internal-link').forEach(a=>a.addEventListener(
    const types=sigAt[i]||[];if(types.length>1)throw new Error('Multiple signals; cannot prepare test alert.');
    const type=types[0];if(type&&!labels[type])throw new Error('Unknown signal.');let count=0;
    for(let j=i;j>=0;j--){if(!Number.isFinite(C[j])||!Number.isFinite(G[j]))break;const ts=sigAt[j]||[];const matches=!type?!ts.length:type==='buy'||type==='sbuy'?ts.some(t=>t==='buy'||t==='sbuy'):type==='sell'||type==='ssell'?ts.some(t=>t==='sell'||t==='ssell'):ts.includes(type);if(!matches)break;count++;}
-   const pct=(a,b)=>{if(!Number.isFinite(a)||!Number.isFinite(b)||b===0)return 'n/a';const p=(a/b-1)*100,rounded=Math.round(Math.abs(p)*100)/100;return (rounded===0?'':p>0?'+':'−')+rounded.toFixed(2)+'%';};
-   return {date,fg:G[i],body:`${type?labels[type]:'None'} (${count} ${count===1?'day':'days'})\nBTC open: $${Math.round(C[i]).toLocaleString('en-US')} (${pct(C[i],C[i-1])})\nF&G: ${G[i]} (${pct(G[i],G[i-1])})`};
+   const variation=dailyDataVariation(C,G,i);
+   return {date,fg:G[i],body:`${type?labels[type]:'None'} (${count} ${count===1?'day':'days'})\nBTC open: $${Math.round(C[i]).toLocaleString('en-US')} (${variation.btc})\nF&G: ${G[i]} (${variation.fg})`};
  }
  function testIcon(value){
    const canvas=document.createElement('canvas');canvas.width=canvas.height=192;const ctx=canvas.getContext('2d'),digits=String(value);
