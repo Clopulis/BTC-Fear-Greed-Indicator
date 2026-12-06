@@ -3,7 +3,7 @@ self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 const FG_CATEGORIES=[['Excessive Fear',0,12,'#b91c1c'],['Extreme Fear',13,25,'#ef4444'],['Fear',26,46,'#f97316'],['Neutral',47,54,'#eab308'],['Greed',55,75,'#84cc16'],['Extreme Greed',76,79,'#16a34a'],['Excessive Greed',80,100,'#047857']];
 function drawFgNotificationMeter(ctx,value,color){
- ctx.save();ctx.scale(192/76,192/76);
+ ctx.save();ctx.scale(192/76,192/76);ctx.translate(38,38);ctx.scale(1.2,1.2);ctx.translate(-38,-38);
  ctx.lineWidth=5;ctx.lineCap='round';
  ctx.beginPath();ctx.arc(38,37,27,Math.PI,2*Math.PI);ctx.strokeStyle='#4b4e55';ctx.stroke();
  if(value>0){ctx.beginPath();ctx.arc(38,37,27,Math.PI,Math.PI+Math.PI*value/100);ctx.strokeStyle=color;ctx.stroke();}

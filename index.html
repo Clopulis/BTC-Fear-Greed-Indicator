@@ -354,6 +354,23 @@ body #latest-readout>.latest-item.latest-signals.signal-sides-compact{padding-bo
 #daily-notification-dialog.alert-compact .alert-help-text{font-size:12px;line-height:1.4;margin:3px 0 6px;color:var(--mut)}
 #daily-notification-dialog.alert-compact .alert-ok{flex:none;padding:3px 12px;font-size:13px;line-height:1.35;-webkit-tap-highlight-color:transparent}
 </style>
+<style id="signal-cycle-statistics-style">
+#signal-price-section .cycle-stats-heading{font:600 16px/1.4 system-ui,sans-serif;margin-top:12px;margin-bottom:6px}
+#signal-price-section .cycle-stats-scroll{min-width:0;overflow-x:auto;margin-top:0;margin-bottom:0}
+#signal-price-section .cycle-stats-scroll table{width:100%;border-collapse:collapse;font-family:inherit;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}
+#signal-price-section .cycle-stats-scroll th,#signal-price-section .cycle-stats-scroll td{border:1px solid rgba(128,128,128,.25);padding:7px 4px;vertical-align:middle;text-align:left;background:var(--bg)}
+#signal-price-section .cycle-stats-scroll th{font-weight:500;white-space:normal}
+#signal-price-section .cycle-stats-scroll td{white-space:nowrap}
+#signal-price-section .cycle-prices-table th:first-child,#signal-price-section .cycle-prices-table td:first-child{white-space:nowrap;width:1%}
+#signal-price-section .cycle-prices-table small{display:block;font-size:12px;opacity:.65;color:inherit}
+#signal-price-section .cycle-buy{color:#22c55e}#signal-price-section .cycle-sell{color:#ef4444}#signal-price-section .cycle-dbuy{color:#60a5fa}#signal-price-section .cycle-dsell{color:#f59e0b}
+#signal-price-section .cycle-prices-table th:nth-child(2),#signal-price-section .cycle-prices-table td:nth-child(2),#signal-price-section .cycle-prices-table th:nth-child(4),#signal-price-section .cycle-prices-table td:nth-child(4){border-left:2px solid rgba(128,128,128,.25)}
+#signal-price-section .cycle-performance-average{font-weight:700}
+#signal-price-section .cycle-performance-average td{border-top:2px solid rgba(128,128,128,.25)}
+#signal-price-section .cycle-stats-footnote{font-size:12px;color:var(--mut);line-height:1.45;margin-top:5px;margin-bottom:0}
+#historical-statistics section[aria-labelledby="signal-stats-title"]{position:relative;margin-top:13px!important}
+#historical-statistics section[aria-labelledby="signal-stats-title"]::before{content:"";position:absolute;top:-8px;left:0;right:0;border-top:1px solid var(--border)}
+</style>
 </head>
 <body>
 <script id="btc-update-status" type="application/json">{"waiting":false}</script>
@@ -524,12 +541,12 @@ body #latest-readout>.latest-item.latest-signals.signal-sides-compact{padding-bo
 
 <section id="setup" aria-live="polite"><h2>Divergence Potential</h2><div id="setup-content">Calculating current reference clumps…</div><details id="clump-explanation" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px"><summary>What Is a Divergence Reference Clump?</summary><p><strong>Divergence reference clump:</strong> A developing or completed clump used as a reference for calculating potential divergence signals. Its most extreme BTC opening price and F&amp;G reading serve as the divergence reference values, even if they occur on different days within the same clump.</p><p style="font-size:12px;color:var(--mut)"><a href="#clump-reference-rules" style="color:#60a5fa;text-decoration:underline" onclick="document.querySelector('.signal-rules-toggle').open=true;document.getElementById('clump-reference-rules').open=true">More about clumps &amp; clump behavior</a></p></details><details id="divergence-explanation" style="margin-top:12px;border-top:1px solid var(--border);padding-top:10px"><summary>What Are Divergence Signals?</summary><p>A divergence happens when Bitcoin makes a new price extreme, while Fear &amp; Greed does not make a new extreme. It can signal that the trend is losing momentum.</p><ul><li><strong style="color:#0ea5e9">Divergence BUY:</strong> BTC price makes a lower low while F&amp;G makes a higher low.</li><li><strong style="color:#f59e0b">Divergence SELL:</strong> BTC price makes a higher high while F&amp;G makes a lower high.</li></ul><p><strong>5% and 5-point thresholds:</strong> BTC must open at least 5% beyond the reference clump's price extreme, while F&amp;G must diverge by at least 5 points from its corresponding extreme. Divergence BUY signals can only flash once at least 60 days have elapsed since the last SELL signal. Divergence SELL signals additionally require 14 consecutive BTC daily opens above the previous confirmed macro ATH before they start to flash.</p><p><strong>Signal conditions:</strong> Both divergence conditions must be met for two consecutive days. Once confirmed, the signal continues to flash daily until either condition is no longer met or a higher-priority signal (BUY, SELL, Strong BUY or Strong SELL) flashes.</p><p style="font-size:12px;color:var(--mut)">(For more information on how divergences are calculated, see <a href="#clump-reference-rules" style="color:#60a5fa;text-decoration:underline" onclick="document.querySelector('.signal-rules-toggle').open=true;document.getElementById('clump-reference-rules').open=true">How the signals are calculated</a>.)</p></details></section>
 <section id="macro-section" class="stats-card"><div class="macro-heading"><div><h2>Macro Highs &amp; Lows</h2><div style="font-size:11px;opacity:.75;margin-top:3px">Macro highs and lows since 2017</div></div><button id="macro-all">Show all</button></div><div id="macro-grid"></div></section>
-<details class="signal-rules-toggle" id="signal-price-section"><summary>Average Annual Buy/Sell Prices by Signal Type</summary><p class="stats-note">Average BTC opening prices by signal type and year. DCA represents the average of all daily opening prices. These averages are not weighted by transaction size and are independent of the portfolio simulation.</p><div class="prscroll" id="pravg"></div></details>
+<details class="signal-rules-toggle" id="signal-price-section"><summary>Historical Average BUY &amp; SELL Prices</summary><h3 class="cycle-stats-heading">Average Prices by Signal Cycle</h3><div class="cycle-stats-scroll" id="signal-cycle-prices"></div><h3 class="cycle-stats-heading">Historical Cycle Performance</h3><div class="cycle-stats-scroll" id="signal-cycle-performance"></div><p class="cycle-stats-footnote">Cycle performance is calculated using the average prices of all BUY and SELL signals within each completed cycle. The macro range captured represents the percentage of the price range between the macro low and high captured by these averages.</p><h3 class="cycle-stats-heading">Average Annual Buy/Sell Prices by Signal Type</h3><p class="stats-note">Average BTC opening prices by signal type and year. DCA represents the average of all daily opening prices. These averages are not weighted by transaction size and are independent of the portfolio simulation.</p><div class="prscroll" id="pravg"></div></details>
 <div id="historical-statistics" aria-label="Historical indicator statistics">
-<details class="signal-rules-toggle"><summary id="signal-stats-title">Historical Signal Frequency &amp; Distance from Macro Extremes</summary><section class="stats-card" aria-labelledby="signal-stats-title" style="margin-top:6px"><div class="stats-note" id="signal-stats-sub"></div><div class="stats-explain"><strong>How to read:</strong> Historical signal frequency is displayed by percentage and total count of days, with average BTC buy and sell price distances (in %) from corresponding macro lows and highs.</div><div id="signal-stats-rows"></div></section></details>
-<details class="signal-rules-toggle"><summary>Historical Fear &amp; Greed Distribution</summary>
+<details class="signal-rules-toggle"><summary>Historical Fear &amp; Greed &amp; Signal Distribution</summary>
 <section class="stats-card" aria-labelledby="fg-stats-title" style="margin-top:6px"><h3 id="fg-stats-title" style="font-size:16px;margin:4px 0 8px">Original Fear &amp; Greed Categories</h3><div class="stats-note" id="fg-stats-sub"></div><div id="fg-stats-rows"></div><div class="stats-note">Source: Alternative.me</div></section>
-<section class="stats-card" aria-labelledby="fg-indicator-title" style="margin-top:6px"><h3 id="fg-indicator-title" style="font-size:16px;margin:4px 0 8px">Expanded Fear &amp; Greed Categories</h3><div class="stats-note" style="font-weight:bold;margin-top:8px">Why Additional Sentiment Categories?</div><div class="stats-note" style="line-height:1.5"><p>This indicator was developed through a personal case study comparing historical BTC price movements with F&amp;G readings. After experimenting with different thresholds, readings of ≤12 and ≥80 showed the strongest correlation with long-term price swing points, leading to the introduction of <strong>Excessive Fear</strong> and <strong>Excessive Greed</strong> as indicator-specific sentiment categories and signal thresholds.</p><p>The two distributions illustrate how these additional categories compare with the original F&amp;G classifications and their historical frequencies.</p></div><div class="stats-note" id="fg-indicator-sub"></div><div id="fg-indicator-rows"></div><div class="stats-note">Source: Alternative.me</div></section></details>
+<section class="stats-card" aria-labelledby="fg-indicator-title" style="margin-top:6px"><h3 id="fg-indicator-title" style="font-size:16px;margin:4px 0 8px">Expanded Fear &amp; Greed Categories</h3><div class="stats-note" style="font-weight:bold;margin-top:8px">Why Additional Sentiment Categories?</div><div class="stats-note" style="line-height:1.5"><p>This indicator was developed through a personal case study comparing historical BTC price movements with F&amp;G readings. After experimenting with different thresholds, readings of ≤12 and ≥80 showed the strongest correlation with long-term price swing points, leading to the introduction of <strong>Excessive Fear</strong> and <strong>Excessive Greed</strong> as indicator-specific sentiment categories and signal thresholds.</p><p>The two distributions illustrate how these additional categories compare with the original F&amp;G classifications and their historical frequencies.</p></div><div class="stats-note" id="fg-indicator-sub"></div><div id="fg-indicator-rows"></div><div class="stats-note">Source: Alternative.me</div></section>
+<section class="stats-card" aria-labelledby="signal-stats-title" style="margin-top:6px"><h3 id="signal-stats-title" style="font-size:16px;margin:4px 0 8px">Historical Signal Frequency</h3><div class="stats-note" id="signal-stats-sub"></div><div class="stats-explain"><strong>How to read:</strong> Historical signal frequency is displayed by percentage and total count of days.</div><div id="signal-stats-rows"></div></section></details>
 </div>
 <footer id="data-sources" aria-label="Data sources"><h3>Data Sources &amp; Coverage</h3><div class="sub" id="sub"></div><div class="sub">Updated through 2026-12-06 (UTC daily opens). BTC/USD: Coinbase Exchange 1-day candles (UTC), open. Fear &amp; Greed: Alternative.me dated historical API. Missing sentiment dates remain unavailable. Signals recalculated in the browser from these inputs.</div></footer>
 
@@ -859,24 +876,75 @@ const fgLabel=v=>fgCategory(v)?.[0]||'Unavailable';
  const groups=new Map();for(const [i,t] of D.s){if(!groups.has(i))groups.set(i,[]);groups.get(i).push(t)}
  const events=[...groups].map(([i,ts])=>({i,type:priority.find(t=>ts.includes(t)),price:C[i]})).filter(e=>e.type&&Number.isFinite(e.price)).sort((a,b)=>a.i-b.i);
  const counts=Object.fromEntries(priority.map(t=>[t,0]));for(const e of events)counts[e.type]++;
- const macro=Object.fromEntries(priority.map(t=>[t,[]]));
- const indexOfDate=d=>Math.round((Date.parse(d+'T00:00:00Z')-Date.parse(D.start+'T00:00:00Z'))/86400000);
- const tops=D.confirmedTops||[],lows=D.confirmedLows||[];
- for(const e of events){
-  const isBuy=e.type.includes('buy');
-  const ref=isBuy?lows.find(l=>e.i>indexOfDate(l.previousHigh)&&e.i<=l.lowIndex):tops.find((h,j)=>j>0&&lows.some(l=>l.previousHigh===tops[j-1].peakDate&&e.i>l.lowIndex&&e.i<=indexOfDate(h.peakDate)));
-  if(ref)macro[e.type].push(isBuy?(e.price/ref.price-1)*100:(1-e.price/ref.price)*100);
- }
- $('signal-stats-sub').textContent=dayCount(n)+' · Confirmed Historical Macro Cycles';
+ $('signal-stats-sub').textContent=dayCount(n);
  const types=[['none','No Signal','#94a3b8'],['buy','BUY','#4ade80'],['sbuy','Strong BUY','#15803d'],['dbuy','Divergence BUY','#0ea5e9'],['sell','SELL','#ef5350'],['ssell','Strong SELL','#b91c1c'],['dsell','Divergence SELL','#f59e0b']];
  for(const [t,name,color] of types){
-  const count=t==='none'?n-events.length:counts[t];const arr=macro[t]||[];
-  const priceLabel=t.includes('buy')?'Avg. Buy price':'Avg. Sell price';
-  const distance=t==='none'?'Avg. macro distance: N/A':arr.length?priceLabel+' '+fmt(arr.reduce((a,b)=>a+b,0)/arr.length)+(t.includes('buy')?' above macro low':' below macro high'):priceLabel+' distance: N/A';
-  make($('signal-stats-rows'),name,color,100*count/n,dayCount(count),distance,90);
+  const count=t==='none'?n-events.length:counts[t];
+  make($('signal-stats-rows'),name,color,100*count/n,dayCount(count),'',90);
  }
 
 })();
+
+
+// BEGIN SIGNAL CYCLE STATISTICS (display only)
+function calculateSignalCycleStatistics(data){
+ const start=Date.parse(data.start+'T00:00:00Z'), day=i=>new Date(start+i*86400000).toISOString().slice(0,10);
+ const priority=['dbuy','dsell','sbuy','ssell','buy','sell'];
+ const days=new Map();
+ for(const [i,type] of data.s){
+  if(!Number.isInteger(i)||i<0||i>=data.c.length||!priority.includes(type))continue;
+  if(!days.has(i)||priority.indexOf(type)<priority.indexOf(days.get(i)))days.set(i,type);
+ }
+ const cycles=[];
+ const bucket=()=>({count:0,sum:0,missing:0,average:null});
+ for(const [i,type] of [...days].sort((a,b)=>a[0]-b[0])){
+  const side=type.endsWith('buy')?'BUY':'SELL';
+  let cycle=cycles[cycles.length-1];
+  if(!cycle||cycle.side!==side){cycle={side,first:day(i),last:day(i),all:bucket(),regularStrong:bucket(),divergence:bucket(),macro:null,active:true};cycles.push(cycle)}
+  cycle.last=day(i);
+  for(const b of [cycle.all,type.startsWith('d')?cycle.divergence:cycle.regularStrong]){
+   b.count++;
+   if(Number.isFinite(data.c[i])&&data.c[i]>0&&Number.isFinite(data.g[i]))b.sum+=data.c[i];else b.missing++;
+  }
+ }
+ const latest=day(data.c.length-1);
+ for(let i=0;i<cycles.length;i++){
+  const c=cycles[i],next=cycles[i+1];c.active=!next;
+  for(const b of [c.all,c.regularStrong,c.divergence])if(b.count&&!b.missing)b.average=b.sum/b.count;
+  if(!next)continue;
+  // An extreme must be uniquely identifiable within this same-side signal period.
+  // If absent, unconfirmed, or ambiguous, leave it N/A; never choose arbitrarily.
+  const buy=c.side==='BUY',refs=buy?(data.confirmedLows||[]):(data.confirmedTops||[]);
+  const matches=refs.filter(r=>{const d=buy?r.lowDate:r.peakDate;return !r.preDataset&&typeof d==='string'&&d>=c.first&&d<next.first&&typeof r.confirmedDate==='string'&&r.confirmedDate<=latest&&r.confirmedDate>=d&&Number.isFinite(r.price)&&r.price>0});
+  if(matches.length===1)c.macro={date:buy?matches[0].lowDate:matches[0].peakDate,price:matches[0].price,ref:matches[0]};
+ }
+ const performance=[];
+ for(let i=0;i+1<cycles.length;i++){
+  const b=cycles[i],s=cycles[i+1];
+  if(b.side!=='BUY'||s.side!=='SELL'||b.active||s.active)continue;
+  const buy=b.all.average,sell=s.all.average,valid=Number.isFinite(buy)&&buy>0&&Number.isFinite(sell),low=b.macro,high=s.macro;
+  performance.push({first:b.first,last:s.last,multiple:valid?sell/buy:null,range:valid&&low&&high&&low.ref.nextHigh===high.date&&high.price>low.price?100*(sell-buy)/(high.price-low.price):null});
+ }
+ const mean=key=>{const v=performance.map(p=>p[key]).filter(Number.isFinite);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
+ return {cycles,performance,average:{multiple:mean('multiple'),range:mean('range')}};
+}
+(function renderSignalCycleStatistics(){
+ const {cycles,performance,average}=calculateSignalCycleStatistics(D);
+ const usd=v=>Number.isFinite(v)?'$'+Math.round(v).toLocaleString('en-US'):'N/A';
+ const multiple=v=>Number.isFinite(v)?v.toFixed(2)+'×':'N/A';
+ const percent=v=>Number.isFinite(v)?v.toFixed(1)+'%':'N/A';
+ const years=(a,b)=>a.slice(0,4)===b.slice(0,4)?a.slice(0,4):a.slice(0,4)+'–'+b.slice(2,4);
+ const shortDate=d=>d.slice(5,7)+'/'+d.slice(8,10)+'/'+d.slice(2,4);
+ const table=(klass,heads,rows)=>'<table class="'+klass+'"><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+ const small=s=>'<small>'+s+'</small>';
+ const value=(b,color,bold=false)=>'<td>'+(b.average===null?'N/A':'<'+(bold?'b':'span')+' class="'+color+'">'+usd(b.average)+'</'+(bold?'b':'span')+'>')+small(b.count.toLocaleString('en-US')+' days')+'</td>';
+ $('signal-cycle-prices').innerHTML=table('cycle-prices-table',['Cycle','Regular + Strong','Divergence','All signals','Macro extreme'],cycles.map(c=>{
+  const side=c.side.toLowerCase();
+  return '<tr><td><b class="cycle-'+side+'">'+c.side+'</b>'+small(c.active?c.first.slice(0,4)+'-now':years(c.first,c.last))+'</td>'+value(c.regularStrong,'cycle-'+side)+value(c.divergence,'cycle-d'+side)+value(c.all,'cycle-'+side,true)+'<td>'+(c.macro?'<b>'+usd(c.macro.price)+'</b>'+small(shortDate(c.macro.date)):'N/A')+'</td></tr>';
+ }));
+ $('signal-cycle-performance').innerHTML=table('cycle-performance-table',['Cycle','BUY to SELL','Macro range captured'],[...performance.map(p=>'<tr><td>'+years(p.first,p.last)+'</td><td>'+multiple(p.multiple)+'</td><td>'+percent(p.range)+'</td></tr>'),'<tr class="cycle-performance-average"><td>Average</td><td>'+multiple(average.multiple)+'</td><td>'+percent(average.range)+'</td></tr>']);
+})();
+// END SIGNAL CYCLE STATISTICS
 
 // Display-only macro-cycle high: keep the old horizontal level until
 // 30 consecutive daily opens exceed the currently confirmed macro high.
@@ -2094,7 +2162,7 @@ document.querySelectorAll('.rules-internal-link').forEach(a=>a.addEventListener(
    return {date,fg:G[i],body:`${type?labels[type]:'None'} (${count} ${count===1?'day':'days'})\nBTC open: $${Math.round(C[i]).toLocaleString('en-US')} (${variation.btc})\nF&G: ${G[i]} (${variation.fg})`};
  }
  function drawFgNotificationMeter(ctx,value,color){
- ctx.save();ctx.scale(192/76,192/76);
+ ctx.save();ctx.scale(192/76,192/76);ctx.translate(38,38);ctx.scale(1.2,1.2);ctx.translate(-38,-38);
  ctx.lineWidth=5;ctx.lineCap='round';
  ctx.beginPath();ctx.arc(38,37,27,Math.PI,2*Math.PI);ctx.strokeStyle='#4b4e55';ctx.stroke();
  if(value>0){ctx.beginPath();ctx.arc(38,37,27,Math.PI,Math.PI+Math.PI*value/100);ctx.strokeStyle=color;ctx.stroke();}
