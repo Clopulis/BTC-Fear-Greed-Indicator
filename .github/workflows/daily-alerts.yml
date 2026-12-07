@@ -1,23 +1,76 @@
-name: Daily BTC alerts
+name: Update BTC Fear & Greed data / Daily BTC alerts
 on:
-  schedule:
-    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
+    inputs:
+      alert_only:
+        description: Retry notification delivery only (do not refresh data)
+        type: boolean
+        default: false
+  schedule:
+    - cron: '7,37 * * * *'
+    - cron: '2,12,22,32,42,52 22,23 * * *'
+    - cron: '2,12,22,32,42,52 0 * * *'
+    - cron: '8,23,38,53 * * * *'
 permissions:
   contents: read
-  id-token: write
 concurrency:
-  group: daily-btc-alerts
+  group: ${{ (github.event.schedule == '8,23,38,53 * * * *' || inputs.alert_only == true) && 'daily-btc-alert-fallback' || 'btc-data-update' }}
   cancel-in-progress: false
 jobs:
+  update:
+    if: github.event.schedule != '8,23,38,53 * * * *' && inputs.alert_only != true
+    uses: ./.github/workflows/main.yml
+    permissions:
+      contents: read
   send:
+    needs: update
+    if: ${{ always() && !cancelled() && ((needs.update.result == 'success' && needs.update.outputs.changed == 'true') || github.event.schedule == '8,23,38,53 * * * *' || inputs.alert_only == true) }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    concurrency:
+      group: daily-btc-alerts
+      cancel-in-progress: false
     steps:
-      - name: Send verified daily alerts
+      - uses: actions/checkout@v4
+        if: needs.update.outputs.changed == 'true'
+        with:
+          ref: ${{ needs.update.outputs.base_sha }}
+      - uses: actions/download-artifact@v4
+        if: needs.update.outputs.changed == 'true'
+        with:
+          name: verified-dashboard-${{ github.run_id }}
+          path: ${{ runner.temp }}/verified-dashboard
+      - name: Commit updated dashboard if changed
+        id: publish
+        if: needs.update.outputs.changed == 'true'
+        shell: bash
+        env:
+          BASE_SHA: ${{ needs.update.outputs.base_sha }}
+          DASHBOARD_SHA256: ${{ needs.update.outputs.dashboard_sha256 }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          test "$(sha256sum "$RUNNER_TEMP/verified-dashboard/index.html" | cut -d' ' -f1)" = "$DASHBOARD_SHA256"
+          cp "$RUNNER_TEMP/verified-dashboard/index.html" index.html
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html
+          if git diff --cached --quiet; then
+            echo 'Expected verified change is missing' >&2
+            exit 1
+          fi
+          git commit -m 'Update verified Coinbase and Fear & Greed daily data'
+          # A normal fast-forward push refuses to overwrite a newer website edit.
+          git push origin HEAD:refs/heads/main
+          echo "EXPECTED_HTML=$PWD/index.html" >> "$GITHUB_ENV"
+      - name: Install notification sender
+        shell: bash
+        run: npm install --prefix "$RUNNER_TEMP/btc-alerts" --no-save --ignore-scripts --no-audit --no-fund web-push@3.6.7
+      - name: Send verified daily alerts immediately after publication (or retry)
         shell: bash
         run: |
-          npm install --prefix "$RUNNER_TEMP/btc-alerts" --no-save --ignore-scripts --no-audit --no-fund web-push@3.6.7
           export NODE_PATH="$RUNNER_TEMP/btc-alerts/node_modules"
           node <<'NODE'
           const vm=require('node:vm'), crypto=require('node:crypto'), push=require('web-push');
@@ -62,10 +115,29 @@ jobs:
             if(!r.ok)throw new Error('Notification service '+path+' HTTP '+r.status);return r.json();
           }
           async function main(){
-            const date=day(),res=await fetch(site+'index.html?daily-alerts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(30000)});
-            if(!res.ok)throw new Error('Published website unavailable');
-            const reading=getReading(await res.text(),date);
-            if(!reading){console.log('Waiting for both verified readings for '+date);return;}
+            const date=day(),expectedPath=process.env.EXPECTED_HTML;
+            const expected=expectedPath?require('node:fs').readFileSync(expectedPath,'utf8'):null;
+            const snapshot=html=>html.match(/^const D=(\{[^\n]*\});$/m)?.[1];
+            const expectedSnapshot=expected?snapshot(expected):null;
+            // Only a complete current UTC pair from the successfully committed file may trigger direct delivery.
+            if(expected&&(!expectedSnapshot||!getReading(expected,date))){
+              console.log('No verified current UTC pair in committed update; scheduled retry will check the current date');return;
+            }
+            const deadline=Date.now()+(expected?180000:0);
+            let reading;
+            while(true){
+              if(day()!==date){console.log('UTC date changed while awaiting publication; retry will check the new date');return;}
+              const res=await fetch(site+'index.html?daily-alerts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)}).catch(e=>{if(!expected)throw e;return null;});
+              if(res?.ok){
+                const html=await res.text();
+                // A same-date but different data snapshot is not the update just committed.
+                if(!expected||snapshot(html)===expectedSnapshot)reading=getReading(html,date);
+              }else if(!expected)throw new Error('Published website unavailable');
+              if(reading)break;
+              if(!expected){console.log('Waiting for both verified readings for '+date);return;}
+              if(Date.now()>=deadline)throw new Error('Committed verified readings not yet visible on GitHub Pages; scheduled retry remains active');
+              await new Promise(resolve=>setTimeout(resolve,2000));
+            }
             let after='',sent=0,expired=0,failed=0;
             for(let page=0;page<51;page++){
               if(day()!==date)throw new Error('UTC date changed');
