@@ -88,7 +88,7 @@ jobs:
             const a=html.indexOf('// Recompute every signal from the embedded daily observations.'),b=html.indexOf('const N=D.c.length,C=D.c,G=D.g;',a);
             if(a<0||b<0)throw new Error('Signal engine missing');
             const engine=html.slice(a,b);
-            if(crypto.createHash('sha256').update(engine).digest('hex')!=='1b36a5707dc4554046d1d96f8d17faab4e42fe1252a082fa7c7ebc76fc3f11d9')throw new Error('Signal engine changed: review sender before sending');
+            if(crypto.createHash('sha256').update(engine).digest('hex')!=='8de8446aef194c0abf7fe7704f88beb24187295103d984692d5d7750c1082ae9')throw new Error('Signal engine changed: review sender before sending');
             const signals=vm.runInNewContext(engine+'\n;D.s',{D:d,structuredClone,performance:{now:()=>0}},{timeout:20000});
             const byDay=new Map();for(const [j,t] of signals){if(!byDay.has(j))byDay.set(j,[]);byDay.get(j).push(t);}
             const types=byDay.get(i)||[];if(types.length>1)throw new Error('Multiple signals');
