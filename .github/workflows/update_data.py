@@ -17,9 +17,9 @@ ROOT = Path(__file__).resolve().parents[2]
 HTML = ROOT / 'index.html'
 UTC = dt.timezone.utc
 START = dt.date(2018, 2, 1)
-POLL = 30
+POLL = 10
 AUDIT_DAYS = 30
-POLL_SECONDS = 110 * 60
+POLL_SECONDS = 8 * 60
 COINBASE = 'https://api.exchange.coinbase.com/products/BTC-USD/candles?'
 
 
@@ -68,14 +68,6 @@ def coinbase_opens(first, end):
     return out
 
 
-def verify_midnight(day, daily_open):
-    start = midnight(day)
-    # The minute candle is ONLY a cross-check. Never use it as the stored price.
-    minute = candle_opens(start, start + dt.timedelta(minutes=1), 60)
-    if minute.get(int(start.timestamp())) != daily_open:
-        raise RuntimeError(f'{day}: daily opening price {daily_open} does not match verified midnight minute open {minute.get(int(start.timestamp()))}')
-
-
 def fear_greed(limit):
     payload = fetch_json(f'https://api.alternative.me/fng/?limit={limit}&format=json')
     if not isinstance(payload, dict) or not isinstance(payload.get('data'), list) or payload.get('metadata', {}).get('error'):
@@ -113,16 +105,17 @@ def snapshot(first, target, pool):
     fg_task = pool.submit(fear_greed, max(3, (target-first).days+2))
     btc, fg = btc_task.result(), fg_task.result()
     days = [first + dt.timedelta(days=i) for i in range((target-first).days+1)]
-    if any(day not in btc or day not in fg for day in days):
-        missing = [f'{day}: BTC={day in btc}, F&G={day in fg}' for day in days if day not in btc or day not in fg]
-        raise RuntimeError('Missing matched source readings: ' + '; '.join(missing))
-    return {day: (btc[day], fg[day]) for day in days}
+    # Only same-UTC-date pairs are eligible; never combine readings across polls.
+    return {day: (btc[day], fg[day]) for day in days if day in btc and day in fg}
 
 
 def publish(original, match, old, first, target, verified):
     expected = {first + dt.timedelta(days=i) for i in range((target-first).days+1)}
-    if set(verified) != expected:
-        raise RuntimeError('Refusing partial daily publication')
+    # A previously complete audit row may be unstable or temporarily unavailable.
+    # Retain it unchanged; require the target and every new date to be verified.
+    required = {target} | {d for d in expected if (d-START).days >= min(len(old['c']), len(old['g']))}
+    if not required <= set(verified) <= expected:
+        raise RuntimeError('Refusing publication without all required new daily pairs')
     dates = [START + dt.timedelta(days=i) for i in range((target-START).days+1)]
     new = dict(old)
     for key, pos in [('c', 0), ('g', 1)]:
@@ -173,54 +166,71 @@ def refresh(target):
     original, match, old = load_dashboard()
     if max(len(old['c']), len(old['g'])) > (target-START).days+1:
         raise RuntimeError('Dashboard contains a later date; refusing to truncate existing data')
-    first = max(START, min(target - dt.timedelta(days=AUDIT_DAYS-1), START + dt.timedelta(days=min(len(old['c']), len(old['g'])))))
+    # Routine checks only need the new date (and any genuinely missing trailing dates).
+    # Manual refreshes retain the optional historical correction audit.
+    first = min(target, START + dt.timedelta(days=min(len(old['c']), len(old['g']))))
+    if os.getenv('GITHUB_EVENT_NAME') != 'schedule':
+        first = max(START, min(first, target - dt.timedelta(days=AUDIT_DAYS-1)))
     while first > START and not complete(old, first-dt.timedelta(days=1)):
         first -= dt.timedelta(days=1)
-    # Never verify a midnight minute candle before the minute has completed.
-    not_before = midnight(target) + dt.timedelta(minutes=1)
-    wait = (not_before - dt.datetime.now(UTC)).total_seconds()
+    # A pre-midnight scheduled run can already be ready at 00:00 UTC.
+    # The authoritative 86400-second candle may be read as soon as it exists.
+    wait = (midnight(target) - dt.datetime.now(UTC)).total_seconds()
     if wait > 0:
-        print(f'Waiting until {not_before.isoformat()} for completed cross-check candle', flush=True)
+        print(f'Waiting until {midnight(target).isoformat()} for new UTC date', flush=True)
         time.sleep(wait)
+    # Scheduled retries with an already published date only need to retry delivery.
+    # Do not repeatedly hit the market-data APIs for the same completed date.
+    if os.getenv('GITHUB_EVENT_NAME') == 'schedule' and complete(old, target) and '{"waiting":false}' in original:
+        print(f'{target}: current UTC pair already published; proceeding to notification check', flush=True)
+        return
     deadline = time.monotonic() + POLL_SECONDS
+    required = {target} | {first + dt.timedelta(days=i) for i in range((target-first).days+1)
+                           if (first + dt.timedelta(days=i)-START).days >= min(len(old['c']), len(old['g']))}
     previous = None
-    checked = set()
     with ThreadPoolExecutor(max_workers=2) as pool:
         while time.monotonic() < deadline:
+            if dt.datetime.now(UTC).date() != target:
+                print(f'{target}: UTC date changed; no publication; next run checks current date', flush=True)
+                return
             tick = time.monotonic()
             try:
                 current = snapshot(first, target, pool)
-                if previous == current:
-                    # Cross-check every date in the recent audit window, including existing rows.
-                    # Reuse only independently verified (date, price) pairs within this run.
-                    for day, (price, _) in current.items():
-                        if (day, price) not in checked:
-                            verify_midnight(day, price)
-                            checked.add((day, price))
-                            time.sleep(0.15)
-                    # Fetch both sources again AFTER cross-checking; never publish a stale snapshot.
-                    final = snapshot(first, target, pool)
-                    if final == current:
-                        publish(original, match, old, first, target, final)
+                if not required <= current.keys():
+                    missing = sorted(required - current.keys())
+                    print(f'{target}: waiting for complete same-date pairs: {missing}', flush=True)
+                elif previous is not None:
+                    # Independent repeat requests to the SAME official daily sources.
+                    # Never require a one-minute candle or use it as a substitute.
+                    stable = {d: pair for d, pair in current.items() if previous.get(d) == pair}
+                    if required <= stable.keys():
+                        if dt.datetime.now(UTC).date() != target:
+                            print(f'{target}: UTC date changed during verification; no publication', flush=True)
+                            return
+                        retained = sorted(d for d in current.keys() | previous.keys() if d not in stable and complete(old, d))
+                        if retained:
+                            print(f'{target}: retaining unconfirmed historical audit rows: {retained}', flush=True)
+                        publish(original, match, old, first, target, stable)
                         return
-                    current = final
+                    print(f'{target}: daily readings changed between requests; awaiting repeat agreement', flush=True)
+                else:
+                    print(f'{target}: complete paired snapshot; awaiting independent repeat verification', flush=True)
                 previous = current
-                print(f'{target}: complete paired snapshot; awaiting independent repeat verification', flush=True)
             except Exception as exc:
                 previous = None
                 print(f'{target}: verification failed; no publication: {exc}', flush=True)
-            time.sleep(max(0, POLL-(time.monotonic()-tick)))
+            time.sleep(max(0, min(POLL-(time.monotonic()-tick), deadline-time.monotonic())))
     raise RuntimeError('Matched verified daily data unavailable; HTML left unchanged; next scheduled run retries')
 
 
 def main():
     now = dt.datetime.now(UTC)
-    # Manual runs always revalidate today's readings, even when a row already exists.
-    refresh(now.date())
-    # Preserve the existing scheduled near-midnight polling behavior. A manual run
-    # repairs the current UTC date immediately, rather than waiting for tomorrow.
-    if os.getenv('GITHUB_EVENT_NAME') == 'schedule' and now.hour >= 22:
-        refresh(now.date() + dt.timedelta(days=1))
+    # Only the designated warm-up run waits for midnight. No run refreshes two
+    # dates before returning its artifact; other scheduled/manual runs check today.
+    target = now.date()
+    if os.getenv('GITHUB_EVENT_NAME') == 'schedule' and os.getenv('BTC_PREWARM') == 'true' and now.hour >= 22:
+        target += dt.timedelta(days=1)
+    refresh(target)
 
 
 if __name__ == '__main__':

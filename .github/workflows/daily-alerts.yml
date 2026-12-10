@@ -7,24 +7,25 @@ on:
         type: boolean
         default: false
   schedule:
-    - cron: '7,37 * * * *'
-    - cron: '2,12,22,32,42,52 22,23 * * *'
-    - cron: '2,12,22,32,42,52 0 * * *'
-    - cron: '8,23,38,53 * * * *'
+    # Primary and backup runner startup. No market data polling before 00:00 UTC.
+    - cron: '17 22 * * *'
+    - cron: '17 23 * * *'
+    # Bounded recovery window only. No checks throughout the day.
+    - cron: '12,32,52 0 * * *'
 permissions:
   contents: read
 concurrency:
-  group: ${{ (github.event.schedule == '8,23,38,53 * * * *' || inputs.alert_only == true) && 'daily-btc-alert-fallback' || 'btc-data-update' }}
+  group: btc-midnight-update
   cancel-in-progress: false
 jobs:
   update:
-    if: github.event.schedule != '8,23,38,53 * * * *' && inputs.alert_only != true
+    if: inputs.alert_only != true
     uses: ./.github/workflows/main.yml
     permissions:
       contents: read
   send:
     needs: update
-    if: ${{ always() && !cancelled() && ((needs.update.result == 'success' && needs.update.outputs.changed == 'true') || github.event.schedule == '8,23,38,53 * * * *' || inputs.alert_only == true) }}
+    if: ${{ always() && !cancelled() && (needs.update.result == 'success' || inputs.alert_only == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
