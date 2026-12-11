@@ -2190,16 +2190,16 @@ function show(){if(!trigger.getClientRects().length)return;open=true;panel.hidde
 function bindFrame(){observer?.disconnect();const doc=frame.contentDocument;if(!doc?.body)return;doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){close('outside');trigger.focus({preventScroll:true});}});if(doc.body.firstElementChild){observer=new ResizeObserver(()=>position());observer.observe(doc.body.firstElementChild);}if(open)reveal();}
 document.addEventListener('toggle',()=>{if(open)position();},true);trigger.addEventListener('click',()=>open?close('tab'):show());document.addEventListener('click',e=>{if(open&&!panel.contains(e.target)&&!trigger.contains(e.target))close('outside');},true);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){close('outside');trigger.focus({preventScroll:true});}});frame.addEventListener('load',bindFrame);window.addEventListener('resize',position);window.visualViewport?.addEventListener('resize',position);
 })();</script>
+<script src="./daily-notifications-state.js"></script>
 <script id="daily-notification-client">
 (()=>{
  const group=document.getElementById('daily-notifications'), toggle=document.getElementById('daily-notification-toggle'), status=document.getElementById('daily-notification-status');
- let registration, server, publicKey, busy=false, pending, initialized=false;
+ const state=globalThis.BTCAlertState;
+ let registration, busy=false, pending, initialized=false;
  let syncing=false, retryTimer=null, retryCount=0, verified=null;
  const messageOnly=message=>{status.textContent=message;group.title=message||'';};
  const display=(enabled,message='')=>{verified=enabled;toggle.removeAttribute('data-status');toggle.setAttribute('aria-checked',String(enabled));messageOnly(message);};
  const syncControls=()=>{toggle.disabled=syncing||verified===null; if(syncing||busy||verified===null)toggle.setAttribute('aria-busy','true');else toggle.removeAttribute('aria-busy');};
- const call=async(path,body)=>{const response=await fetch(server+path,{method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)throw new Error('Notification service unavailable ('+response.status+').');return response.json();};
- function keyBytes(key){const raw=atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4));return Uint8Array.from(raw,c=>c.charCodeAt(0));}
  function support(){return isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}
  const help='Hold the app icon, open Site settings or App info, and allow Notifications. If unavailable, check Android or Chrome notification settings. Then try again.';
  function dialog(title,message,choices,onShown){
@@ -2217,10 +2217,6 @@ document.addEventListener('toggle',()=>{if(open)position();},true);trigger.addEv
  const blocked=()=>dialog('Allow notifications',help,[['OK',false]]);
  async function start(){
    if(!support())throw new Error('Web Push is unavailable in this browser. Open the website in Chrome or another supported browser.');
-   const config=await fetch('./daily-notifications-config.json',{cache:'no-store',signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw new Error('Notification service not configured.');return r.json();});
-   if(!config.server)throw new Error('Daily push service is not connected yet.');
-   const u=new URL(config.server);if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw new Error('A secure notification service URL is required.');server=u.href.replace(/\/$/,'');
-   const keys=await call('/key');publicKey=keyBytes(keys.publicKey);if(publicKey.length!==65)throw new Error('Invalid notification service key.');
    await navigator.serviceWorker.register('./daily-notifications-sw.js',{scope:'./'});
    registration=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Notification setup timed out. Please try again.')),15000))]);
    if(registration.scope!==new URL('./',location.href).href)throw new Error('Unexpected service worker scope.');
@@ -2233,27 +2229,32 @@ document.addEventListener('toggle',()=>{if(open)position();},true);trigger.addEv
    if(document.hidden||busy||syncing)return;
    clearRetry();syncing=true;syncControls();
    try{
-     if(!support()){display(false,'Web Push is unavailable in this browser.');retryCount=0;return;}
-     if(Notification.permission!=='granted'){display(false,'Notifications are blocked or not yet allowed.');retryCount=0;return;}
+     if(!state)throw new Error('Notification setup could not load.');
+     const pref=await state.read('preference');
+     if(pref!==undefined)display(pref);
+     if(!support()){if(verified===null)display(false);messageOnly('Web Push is unavailable in this browser.');return;}
+     if(Notification.permission!=='granted'){
+       if(verified===null)display(false);
+       messageOnly(pref===true?'Daily alerts are ON. Allow notifications in Android or Chrome settings.':'Notifications are blocked or not yet allowed.');
+       // OFF still needs remote cleanup after a failed unsubscribe.
+       if(pref!==false)return;
+     }
      await ensure();
-     const subscription=await registration.pushManager.getSubscription();
-     let enabled=false;
-     if(subscription){const check=await call('/status',subscription.toJSON());if(typeof check.enabled!=='boolean')throw new Error('Invalid subscription status.');enabled=check.enabled;}
-     // Permission may have changed while the remote status request was in flight.
-     if(Notification.permission!=='granted'){display(false,'Notifications are blocked or not yet allowed.');}
-     else display(enabled,enabled?'Daily alerts enabled.':'');
+     const result=await state.locked(()=>state.reconcile(registration));
+     display(result.enabled,result.message);
+     if(result.id){const delivery=await state.read('delivery');group.title=result.message+' Device: '+result.id+(delivery?' | '+delivery.event+' '+delivery.at:'');}
      retryCount=0;
    }catch(error){
-     // Never replace a verified on/off state with a guessed off state on network failure.
      if(verified===null)toggle.setAttribute('data-status','unknown');
-     messageOnly('Unable to verify daily alerts. Retrying automatically.');retryStatus();
+     messageOnly('Unable to verify daily alerts. Retrying automatically.');
+     if(state&&registration)await state.retry(registration);
+     retryStatus();
    }finally{syncing=false;syncControls();}
  }
  async function permission(){
    if(!support())throw new Error('Web Push is unavailable in this browser.');
-   // Invoke directly during the tap, before waiting for server requests.
    const p=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
-   if(p!=='granted'){toggle.removeAttribute('data-preview');display(false,'Notifications are blocked.');await blocked();return false;}
+   if(p!=='granted'){messageOnly('Daily alerts are ON. Notifications are blocked.');await blocked();return false;}
    return true;
  }
  function testReading(){
@@ -2294,7 +2295,7 @@ document.addEventListener('toggle',()=>{if(open)position();},true);trigger.addEv
      const d=document.createElement('dialog');d.id='daily-notification-dialog';d.className='alert-compact';d.setAttribute('aria-labelledby','daily-notification-dialog-title');
      const h=document.createElement('h3');h.id='daily-notification-dialog-title';h.textContent='Daily alerts enabled';
      const p=document.createElement('p');p.textContent=message;
-     const explanation=document.createElement('p');explanation.id='daily-alert-help-text';explanation.className='alert-help-text';explanation.hidden=true;explanation.textContent='Hold the app icon, select Site settings or App info, and allow notifications. If unavailable, check your Android or Chrome notification settings. Then turn Daily alerts off and back on.';
+     const explanation=document.createElement('p');explanation.id='daily-alert-help-text';explanation.className='alert-help-text';explanation.hidden=true;explanation.textContent='Hold the app icon, select Site settings or App info, and allow notifications. If unavailable, check your Android or Chrome notification settings. Daily alerts stays ON until you turn it off.';
      const actions=document.createElement('div');actions.className='alert-actions';
      const helpButton=document.createElement('button');helpButton.type='button';helpButton.className='alert-help';helpButton.setAttribute('aria-expanded','false');helpButton.setAttribute('aria-controls',explanation.id);helpButton.innerHTML='Didn\'t receive a notification?<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>';
      helpButton.addEventListener('click',()=>{explanation.hidden=!explanation.hidden;helpButton.setAttribute('aria-expanded',String(!explanation.hidden));});
@@ -2306,34 +2307,47 @@ document.addEventListener('toggle',()=>{if(open)position();},true);trigger.addEv
  }
  async function run(task){
    if(busy)return;busy=true;toggle.setAttribute('aria-busy','true');
-   try{await task();}catch(error){toggle.removeAttribute('data-preview');status.textContent=error.message;await dialog('Daily alerts',error.message,[['OK',false]]);}
+   try{await task();}catch(error){toggle.removeAttribute('data-preview');messageOnly(error.message);if(state&&registration)await state.retry(registration);await dialog('Daily alerts',error.message,[['OK',false]]);}
    finally{busy=false;toggle.removeAttribute('data-preview');syncControls();refreshStatus();}
  }
  toggle.addEventListener('click',()=>{
-   if(busy||syncing||verified===null)return;
+   if(busy||syncing||verified===null||!state)return;
    const desired=toggle.getAttribute('aria-checked')!=='true';
    toggle.dataset.preview=desired?'on':'off';
+   // Start the permission prompt synchronously within the user gesture.
+   const permissionResult=desired&&support()&&Notification.permission==='default'?Notification.requestPermission():null;
    run(async()=>{
-   if(!support())throw new Error('Web Push is unavailable in this browser.');
-   // Request permission while the gesture is active, even if startup is still pending.
-   if(desired&&Notification.permission!=='granted'&&!await permission())return;
-   await ensure();
-   if(!desired){
-     const subscription=await registration.pushManager.getSubscription();
-     if(subscription){await call('/unsubscribe',subscription.toJSON());const check=await call('/status',subscription.toJSON());if(check.enabled!==false)throw new Error('Could not confirm that alerts were disabled.');try{await subscription.unsubscribe();}catch{}}
-     display(false);try{for(const n of await registration.getNotifications({tag:'btc-fg-daily'}))n.close();}catch{}return;
-   }
-   const reading=testReading();
-   if(Notification.permission!=='granted'){display(false);await blocked();return;}
-   let subscription=await registration.pushManager.getSubscription();
-   if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:publicKey});
-   await call('/subscribe',subscription.toJSON());
-   const check=await call('/status',subscription.toJSON());if(check.enabled!==true)throw new Error('The notification server did not confirm your subscription.');
-   display(true,'Daily alerts enabled.');
-   toggle.removeAttribute('data-preview');
-   await activationDialog(reading);
+     await state.locked(()=>state.write('preference',desired));
+     display(desired);
+     if(permissionResult)await permissionResult;
+     if(desired&&(!support()||Notification.permission!=='granted')){await permission();return;}
+     await ensure();
+     const result=await state.locked(()=>state.reconcile(registration));
+     display(desired,result.message);
+     if(!desired){try{for(const n of await registration.getNotifications({tag:'btc-fg-daily'}))n.close();}catch{}return;}
+     if(result.healthy){toggle.removeAttribute('data-preview');await activationDialog(testReading());}
    });
  });
+ // Diagnostics are available by tapping the existing label; the switch remains a manual preference.
+ const diagnosticLabel=document.getElementById('daily-notification-label');
+ diagnosticLabel.setAttribute('role','button');diagnosticLabel.tabIndex=0;
+ diagnosticLabel.title='View daily alert connection and delivery details';
+ async function showDiagnostics(){
+   if(document.getElementById('daily-notification-dialog'))return;
+   try{
+     const pref=await state.read('preference'),sub=await state.read('subscription'),health=await state.read('health'),delivery=await state.read('delivery'),renewal=await state.read('lastRenewal');
+     const id=await state.fingerprint(sub),permissionState=support()?Notification.permission:'unavailable';
+     const parts=['Daily alerts: '+(pref===true?'ON':pref===false?'OFF':verified===true?'ON':'Not yet saved'),'Permission: '+permissionState];
+     if(id)parts.push('Device ID: '+id);
+     if(health)parts.push('Last connection check: '+health.event+' at '+health.at);
+     if(renewal)parts.push('Previous device ID: '+renewal.id+' (renewal attempted '+renewal.at+')');
+     parts.push(delivery?'Last background push: '+delivery.event+' at '+delivery.at:'No background push recorded since this update');
+     if(status.textContent)parts.push(status.textContent);
+     await dialog('Daily alerts',parts.join(' · '),[['OK',false]]);
+   }catch{await dialog('Daily alerts','Notification diagnostics are not available yet.',[['OK',false]]);}
+ }
+ diagnosticLabel.addEventListener('click',showDiagnostics);
+ diagnosticLabel.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showDiagnostics();}});
  function permissionChanged(){if(!busy)refreshStatus();}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearRetry();else refreshStatus();});
  window.addEventListener('focus',refreshStatus);
