@@ -6,6 +6,10 @@ on:
         description: Retry notification delivery only (do not refresh data)
         type: boolean
         default: false
+      native_test:
+        description: Send a native Android test notification using today's verified pair
+        type: boolean
+        default: false
   schedule:
     # Primary and backup runner startup. No market data polling before 00:00 UTC.
     - cron: '17 22 * * *'
@@ -19,18 +23,19 @@ concurrency:
   cancel-in-progress: false
 jobs:
   update:
-    if: inputs.alert_only != true
+    if: inputs.alert_only != true && inputs.native_test != true
     uses: ./.github/workflows/main.yml
     permissions:
       contents: read
   send:
     needs: update
-    if: ${{ always() && !cancelled() && (needs.update.result == 'success' || inputs.alert_only == true) }}
+    if: ${{ always() && !cancelled() && (needs.update.result == 'success' || inputs.alert_only == true || inputs.native_test == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
       id-token: write
+      actions: read
     concurrency:
       group: daily-btc-alerts
       cancel-in-progress: false
@@ -66,10 +71,122 @@ jobs:
           # A normal fast-forward push refuses to overwrite a newer website edit.
           git push origin HEAD:refs/heads/main
           echo "EXPECTED_HTML=$PWD/index.html" >> "$GITHUB_ENV"
+      - name: Send native Android alert from verified publication
+        id: native
+        shell: bash
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GH_TOKEN: ${{ github.token }}
+          NATIVE_TEST: ${{ inputs.native_test == true }}
+        run: |
+          node <<'NATIVE'
+          const vm=require('node:vm'),crypto=require('node:crypto'),fs=require('node:fs');
+          const site='https://clopulis.github.io/BTC-Fear-Greed-Indicator/';
+          const day=()=>new Date().toISOString().slice(0,10);
+          const labels={buy:'BUY',sbuy:'Strong BUY',sell:'SELL',ssell:'Strong SELL',dbuy:'Divergence BUY',dsell:'Divergence SELL'};
+          const project='btc-fg-indicator',topic='btc_fg_daily_android_v1',test=process.env.NATIVE_TEST==='true';
+          function getReading(html,date){
+            const match=html.match(/^const D=(\{[^\n]*\});$/m),state=html.match(/<script id="btc-update-status" type="application\/json">([^<]+)<\/script>/);
+            if(!match||!state||JSON.parse(state[1]).waiting!==false)return null;
+            const d=JSON.parse(match[1]),i=d.c.length-1;
+            if(!Array.isArray(d.g)||d.g.length!==d.c.length||i<1||!Number.isFinite(d.c[i])||d.c[i]<=0||!Number.isInteger(d.g[i])||d.g[i]<0||d.g[i]>100)return null;
+            const coverage=new Date(Date.parse(d.start+'T00:00:00Z')+i*86400000).toISOString().slice(0,10);
+            if(coverage!==date||!html.includes('Updated through '+date+' (UTC daily opens)'))return null;
+            const a=html.indexOf('// Recompute every signal from the embedded daily observations.'),b=html.indexOf('const N=D.c.length,C=D.c,G=D.g;',a);
+            if(a<0||b<0)throw new Error('Signal engine missing');
+            const engine=html.slice(a,b);
+            if(crypto.createHash('sha256').update(engine).digest('hex')!=='8de8446aef194c0abf7fe7704f88beb24187295103d984692d5d7750c1082ae9')throw new Error('Signal engine changed: review sender before sending');
+            const signals=vm.runInNewContext(engine+'\n;D.s',{D:d,structuredClone,performance:{now:()=>0}},{timeout:20000});
+            const byDay=new Map();for(const [j,t] of signals){if(!byDay.has(j))byDay.set(j,[]);byDay.get(j).push(t);}
+            const types=byDay.get(i)||[];if(types.length>1)throw new Error('Multiple signals');
+            const type=types[0];let count=0;
+            for(let j=i;j>=0;j--){if(!Number.isFinite(d.c[j])||!Number.isFinite(d.g[j]))break;const ts=byDay.get(j)||[];const matches=!type?!ts.length:type==='buy'||type==='sbuy'?ts.some(t=>t==='buy'||t==='sbuy'):type==='sell'||type==='ssell'?ts.some(t=>t==='sell'||t==='ssell'):ts.includes(type);if(!matches)break;count++;}
+            if(type&&!labels[type])throw new Error('Unknown signal');
+            const variationStart=html.indexOf('function dailyDataVariation(C,G,i){');
+            const variationEnd=html.indexOf('\n// End Daily Data variation.',variationStart);
+            if(variationStart<0||variationEnd<0)throw new Error('Daily Data variation function missing');
+            const variationSource=html.slice(variationStart,variationEnd);
+            if(crypto.createHash('sha256').update(variationSource).digest('hex')!=='fb1a941595524420d04730bf3cb3bb515dd3f38502c8eac66f92575d2f755cff')throw new Error('Daily Data variation function changed: review sender before sending');
+            const variation=vm.runInNewContext(variationSource+'\n;dailyDataVariation(C,G,i)',{C:d.c,G:d.g,i},{timeout:1000});
+            return {date,fg:d.g[i],body:`${type?labels[type]:'None'} (${count} ${count===1?'day':'days'})\nBTC open: $${Math.round(d.c[i]).toLocaleString('en-US')} (${variation.btc})\nF&G: ${d.g[i]} (${variation.fg})`};
+          }
+
+          async function alreadySent(date){
+            try{
+              const name='native-alert-'+date;
+              const response=await fetch('https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY+'/actions/artifacts?name='+encodeURIComponent(name),{headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(10000)});
+              if(!response.ok)throw new Error('HTTP '+response.status);
+              return (await response.json()).artifacts.some(a=>a.name===name&&!a.expired);
+            }catch{console.log('Native delivery marker unavailable; device-side UTC duplicate protection remains active.');return false;}
+          }
+          async function accessToken(){
+            let key;try{key=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT||'');}catch{throw new Error('FIREBASE_SERVICE_ACCOUNT is missing or invalid JSON');}
+            if(key.type!=='service_account'||key.project_id!==project||typeof key.private_key!=='string'||typeof key.client_email!=='string')throw new Error('Unexpected Firebase service account configuration');
+            const encode=obj=>Buffer.from(JSON.stringify(obj)).toString('base64url');
+            const now=Math.floor(Date.now()/1000),header=encode({alg:'RS256',typ:'JWT'}),claims=encode({iss:key.client_email,scope:'https://www.googleapis.com/auth/firebase.messaging',aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
+            const unsigned=header+'.'+claims;
+            let signature;try{signature=crypto.sign('RSA-SHA256',Buffer.from(unsigned),key.private_key).toString('base64url');}catch{throw new Error('Invalid Firebase service account signing key');}
+            const response=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:unsigned+'.'+signature}),signal:AbortSignal.timeout(20000)});
+            if(!response.ok)throw new Error('Firebase OAuth token request HTTP '+response.status);
+            const token=(await response.json()).access_token;if(typeof token!=='string'||!token)throw new Error('Firebase access token missing');return token;
+          }
+          async function nativeSend(reading){
+            if(reading.date!==day())throw new Error('UTC date changed before Firebase delivery');
+            const ttl=Math.min(43200,Math.max(0,Math.floor((Date.parse(reading.date+'T00:00:00Z')+86400000-Date.now())/1000)));
+            if(ttl<1)throw new Error('Native alert date has expired');
+            const message={topic,data:{date:reading.date,fg:String(reading.fg),body:reading.body,test:String(test)},android:{priority:'HIGH',ttl:ttl+'s',restricted_package_name:'com.btcfg.indicator'}};
+            const token=await accessToken();
+            if(reading.date!==day())throw new Error('UTC date changed before Firebase submission');
+            const response=await fetch('https://fcm.googleapis.com/v1/projects/'+project+'/messages:send',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({message}),signal:AbortSignal.timeout(20000)});
+            if(!response.ok){let status='';try{const error=(await response.json()).error;status=String(error?.status||'').replace(/[^A-Z_]/g,'');}catch{}throw new Error('Firebase send HTTP '+response.status+(status?' '+status:''));}
+            const result=await response.json();if(typeof result.name!=='string'||!result.name.startsWith('projects/'+project+'/messages/'))throw new Error('Firebase acceptance response missing message ID');
+            console.log('Native '+(test?'test':'daily')+' push accepted by FCM for '+reading.date+' at '+new Date().toISOString());
+            if(!test){fs.writeFileSync(process.env.RUNNER_TEMP+'/native-alert-marker.json',JSON.stringify({date:reading.date,acceptedAt:new Date().toISOString()}));fs.appendFileSync(process.env.GITHUB_OUTPUT,'native_sent_date='+reading.date+'\n');}
+          }
+          async function main(){
+            if(!test&&await alreadySent(day())){console.log('Native daily alert already accepted for '+day());return;}
+            const date=day(),expectedPath=process.env.EXPECTED_HTML;
+            const expected=expectedPath?require('node:fs').readFileSync(expectedPath,'utf8'):null;
+            const snapshot=html=>html.match(/^const D=(\{[^\n]*\});$/m)?.[1];
+            const expectedSnapshot=expected?snapshot(expected):null;
+            // Only a complete current UTC pair from the successfully committed file may trigger direct delivery.
+            if(expected&&(!expectedSnapshot||!getReading(expected,date))){
+              console.log('No verified current UTC pair in committed update; scheduled retry will check the current date');return;
+            }
+            const deadline=Date.now()+(expected?180000:0);
+            let reading;
+            while(true){
+              if(day()!==date){console.log('UTC date changed while awaiting publication; retry will check the new date');return;}
+              const res=await fetch(site+'index.html?daily-alerts='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)}).catch(e=>{if(!expected)throw e;return null;});
+              if(res?.ok){
+                const html=await res.text();
+                // A same-date but different data snapshot is not the update just committed.
+                if(!expected||snapshot(html)===expectedSnapshot)reading=getReading(html,date);
+              }else if(!expected)throw new Error('Published website unavailable');
+              if(reading)break;
+              if(!expected){console.log('Waiting for both verified readings for '+date);return;}
+              if(Date.now()>=deadline)throw new Error('Committed verified readings not yet visible on GitHub Pages; scheduled retry remains active');
+              await new Promise(resolve=>setTimeout(resolve,2000));
+            }
+            await nativeSend(reading);
+          }
+          main().catch(e=>{console.error(e.message);process.exitCode=1;});
+          NATIVE
+      - name: Record accepted native daily notification
+        if: ${{ always() && steps.native.outputs.native_sent_date != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-alert-${{ steps.native.outputs.native_sent_date }}
+          path: ${{ runner.temp }}/native-alert-marker.json
+          retention-days: 2
+          if-no-files-found: error
       - name: Install notification sender
+        id: install_web_push
+        if: ${{ !cancelled() && inputs.native_test != true && (steps.publish.conclusion == 'success' || needs.update.outputs.changed != 'true') }}
         shell: bash
         run: npm install --prefix "$RUNNER_TEMP/btc-alerts" --no-save --ignore-scripts --no-audit --no-fund web-push@3.6.7
       - name: Send verified daily alerts immediately after publication (or retry)
+        if: ${{ !cancelled() && inputs.native_test != true && (steps.publish.conclusion == 'success' || needs.update.outputs.changed != 'true') && steps.install_web_push.conclusion == 'success' }}
         shell: bash
         run: |
           export NODE_PATH="$RUNNER_TEMP/btc-alerts/node_modules"
