@@ -2094,6 +2094,10 @@ body :is(.list,.recent-clumps,.clump-table-scroll,.prscroll,.pravgscroll)::-webk
  window.addEventListener('appinstalled',()=>{promptEvent=null;installed();});
  install.addEventListener('click',async()=>{
   if(standalone()){installed();return;}
+  if(window.BTCNative)return;
+  if(/Android/i.test(navigator.userAgent)){
+   const apk=document.createElement('a');apk.href='https://clopulis.github.io/BTC-Fear-Greed-Indicator/BTC-FG.apk';apk.download='BTC-FG.apk';document.body.append(apk);apk.click();apk.remove();return;
+  }
   if(promptEvent){const e=promptEvent;promptEvent=null;try{await e.prompt();const choice=await e.userChoice;if(choice.outcome==='accepted')installed();return;}catch{}}
   const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   alert(ios?'Open this website in Safari, tap Share, then Add to Home Screen.':'Open this website in Chrome or another supported browser, open the browser menu, then choose Install app or Add to Home screen.');
