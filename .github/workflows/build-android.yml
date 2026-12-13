@@ -37,16 +37,38 @@ jobs:
           rm "$RES/ic_launcher.xml"
           cp icon-512.png "$RES/ic_launcher.png"
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
-      - name: Compile and sign test APK with runner debug key
+      - name: Compile approved Android app
         working-directory: ${{ runner.temp }}/btc-android
         run: gradle --no-daemon :app:assembleDebug
-      - name: Verify APK and package name
+      - name: Sign APK with permanent private key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo 'Missing ANDROID_KEYSTORE_BASE64'; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo 'Missing ANDROID_KEYSTORE_PASSWORD'; exit 1; }
+          umask 077
+          KEY_DIR=$(mktemp -d "$RUNNER_TEMP/btc-signing.XXXXXX")
+          trap 'rm -rf "$KEY_DIR"' EXIT
+          KEYSTORE="$KEY_DIR/signing.p12"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          unset ANDROID_KEYSTORE_BASE64
+          keytool -exportcert -keystore "$KEYSTORE" -storetype PKCS12 -alias btc-fg -storepass:env ANDROID_KEYSTORE_PASSWORD -file "$KEY_DIR/cert.der"
+          EXPECTED=$(sha256sum "$KEY_DIR/cert.der" | cut -d ' ' -f 1)
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           APK="$RUNNER_TEMP/btc-android/app/build/outputs/apk/debug/app-debug.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep "package: name='com.btcfg.indicator'"
           mkdir -p "$RUNNER_TEMP/btc-apk"
-          cp "$APK" "$RUNNER_TEMP/btc-apk/BTC-FG-test.apk"
+          SIGNED="$RUNNER_TEMP/btc-apk/BTC-FG-test.apk"
+          "$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-type PKCS12 --ks-key-alias btc-fg --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEYSTORE_PASSWORD --v4-signing-enabled false --out "$SIGNED" "$APK"
+          unset ANDROID_KEYSTORE_PASSWORD
+          "$TOOLS/apksigner" verify --verbose --print-certs "$SIGNED" > "$KEY_DIR/verify.txt"
+          cat "$KEY_DIR/verify.txt"
+          ACTUAL=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$KEY_DIR/verify.txt")
+          test "$ACTUAL" = "$EXPECTED"
+          test "$(grep -c '^Signer #[0-9][0-9]* certificate SHA-256 digest:' "$KEY_DIR/verify.txt")" -eq 1
+          "$TOOLS/aapt" dump badging "$SIGNED" | grep "package: name='com.btcfg.indicator'"
+          echo 'Permanent signing certificate verified.'
       - uses: actions/upload-artifact@v4
         with:
           name: BTC-FG-Android-test
