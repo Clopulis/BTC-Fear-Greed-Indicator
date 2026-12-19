@@ -14,8 +14,9 @@ on:
     # Primary and backup runner startup. No market data polling before 00:00 UTC.
     - cron: '17 22 * * *'
     - cron: '17 23 * * *'
-    # Bounded recovery window only. No checks throughout the day.
-    - cron: '12,32,52 0 * * *'
+    # Retry every 30 minutes until today's complete same-date pair is published.
+    # The updater skips market-data requests after successful publication.
+    - cron: '*/30 * * * *'
 permissions:
   contents: read
 concurrency:
