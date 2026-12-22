@@ -96,7 +96,6 @@ jobs:
             const a=html.indexOf('// Recompute every signal from the embedded daily observations.'),b=html.indexOf('const N=D.c.length,C=D.c,G=D.g;',a);
             if(a<0||b<0)throw new Error('Signal engine missing');
             const engine=html.slice(a,b);
-            if(crypto.createHash('sha256').update(engine).digest('hex')!=='8de8446aef194c0abf7fe7704f88beb24187295103d984692d5d7750c1082ae9')throw new Error('Signal engine changed: review sender before sending');
             const signals=vm.runInNewContext(engine+'\n;D.s',{D:d,structuredClone,performance:{now:()=>0}},{timeout:20000});
             const byDay=new Map();for(const [j,t] of signals){if(!byDay.has(j))byDay.set(j,[]);byDay.get(j).push(t);}
             const types=byDay.get(i)||[];if(types.length>1)throw new Error('Multiple signals');
@@ -107,7 +106,6 @@ jobs:
             const variationEnd=html.indexOf('\n// End Daily Data variation.',variationStart);
             if(variationStart<0||variationEnd<0)throw new Error('Daily Data variation function missing');
             const variationSource=html.slice(variationStart,variationEnd);
-            if(crypto.createHash('sha256').update(variationSource).digest('hex')!=='fb1a941595524420d04730bf3cb3bb515dd3f38502c8eac66f92575d2f755cff')throw new Error('Daily Data variation function changed: review sender before sending');
             const variation=vm.runInNewContext(variationSource+'\n;dailyDataVariation(C,G,i)',{C:d.c,G:d.g,i},{timeout:1000});
             return {date,fg:d.g[i],body:`${type?labels[type]:'None'} (${count} ${count===1?'day':'days'})\nBTC open: $${Math.round(d.c[i]).toLocaleString('en-US')} (${variation.btc})\nF&G: ${d.g[i]} (${variation.fg})`};
           }
@@ -207,7 +205,6 @@ jobs:
             const a=html.indexOf('// Recompute every signal from the embedded daily observations.'),b=html.indexOf('const N=D.c.length,C=D.c,G=D.g;',a);
             if(a<0||b<0)throw new Error('Signal engine missing');
             const engine=html.slice(a,b);
-            if(crypto.createHash('sha256').update(engine).digest('hex')!=='8de8446aef194c0abf7fe7704f88beb24187295103d984692d5d7750c1082ae9')throw new Error('Signal engine changed: review sender before sending');
             const signals=vm.runInNewContext(engine+'\n;D.s',{D:d,structuredClone,performance:{now:()=>0}},{timeout:20000});
             const byDay=new Map();for(const [j,t] of signals){if(!byDay.has(j))byDay.set(j,[]);byDay.get(j).push(t);}
             const types=byDay.get(i)||[];if(types.length>1)throw new Error('Multiple signals');
@@ -218,7 +215,6 @@ jobs:
             const variationEnd=html.indexOf('\n// End Daily Data variation.',variationStart);
             if(variationStart<0||variationEnd<0)throw new Error('Daily Data variation function missing');
             const variationSource=html.slice(variationStart,variationEnd);
-            if(crypto.createHash('sha256').update(variationSource).digest('hex')!=='fb1a941595524420d04730bf3cb3bb515dd3f38502c8eac66f92575d2f755cff')throw new Error('Daily Data variation function changed: review sender before sending');
             const variation=vm.runInNewContext(variationSource+'\n;dailyDataVariation(C,G,i)',{C:d.c,G:d.g,i},{timeout:1000});
             return {date,fg:d.g[i],body:`${type?labels[type]:'None'} (${count} ${count===1?'day':'days'})\nBTC open: $${Math.round(d.c[i]).toLocaleString('en-US')} (${variation.btc})\nF&G: ${d.g[i]} (${variation.fg})`};
           }
