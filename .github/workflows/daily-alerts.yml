@@ -17,6 +17,8 @@ on:
     # Retry every 30 minutes until today's complete same-date pair is published.
     # The updater skips market-data requests after successful publication.
     - cron: '*/30 * * * *'
+    # Extra backups through the data-release window; GitHub often delays or skips scheduled runs.
+    - cron: '7,22,37,52 0-4 * * *'
 permissions:
   contents: read
 concurrency:
@@ -152,7 +154,7 @@ jobs:
             if(expected&&(!expectedSnapshot||!getReading(expected,date))){
               console.log('No verified current UTC pair in committed update; scheduled retry will check the current date');return;
             }
-            const deadline=Date.now()+(expected?180000:0);
+            const deadline=Date.now()+(expected?600000:0);
             let reading;
             while(true){
               if(day()!==date){console.log('UTC date changed while awaiting publication; retry will check the new date');return;}
@@ -238,7 +240,7 @@ jobs:
             if(expected&&(!expectedSnapshot||!getReading(expected,date))){
               console.log('No verified current UTC pair in committed update; scheduled retry will check the current date');return;
             }
-            const deadline=Date.now()+(expected?180000:0);
+            const deadline=Date.now()+(expected?600000:0);
             let reading;
             while(true){
               if(day()!==date){console.log('UTC date changed while awaiting publication; retry will check the new date');return;}

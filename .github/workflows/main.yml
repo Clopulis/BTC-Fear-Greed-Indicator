@@ -16,7 +16,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 125
+    timeout-minutes: 330
     outputs:
       changed: ${{ steps.verify.outputs.changed }}
       base_sha: ${{ steps.verify.outputs.base_sha }}
@@ -31,6 +31,8 @@ jobs:
       - name: Refresh Coinbase UTC daily opens and Alternative.me readings
         env:
           BTC_PREWARM: ${{ github.event.schedule == '17 22 * * *' || github.event.schedule == '17 23 * * *' }}
+          # Midnight runs keep checking until the new day's data appears; later runs check for 25 minutes.
+          BTC_POLL_SECONDS: ${{ (github.event.schedule == '17 22 * * *' || github.event.schedule == '17 23 * * *') && '7200' || (github.event_name == 'schedule' && '1500' || '') }}
         run: python .github/workflows/update_data.py
       - name: Record verified dashboard if changed
         id: verify

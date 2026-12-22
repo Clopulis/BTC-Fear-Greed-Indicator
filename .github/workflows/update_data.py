@@ -19,7 +19,7 @@ UTC = dt.timezone.utc
 START = dt.date(2018, 2, 1)
 POLL = 10
 AUDIT_DAYS = 30
-POLL_SECONDS = 8 * 60
+POLL_SECONDS = max(60, min(int(os.getenv('BTC_POLL_SECONDS') or 8 * 60), 5 * 3600))
 COINBASE = 'https://api.exchange.coinbase.com/products/BTC-USD/candles?'
 
 
