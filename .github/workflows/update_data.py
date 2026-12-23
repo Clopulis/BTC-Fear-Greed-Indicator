@@ -246,13 +246,26 @@ def publish(original, match, old, first, target, verified,
     return True
 
 
+def set_pending(value):
+    # Tells the workflow whether another check is still needed (new day not yet published).
+    path = os.getenv('GITHUB_OUTPUT')
+    if path:
+        with open(path, 'a') as out:
+            out.write(f'pending={"true" if value else "false"}\n')
+
+
+def still_early():
+    # Keep re-checking only during the first 8 hours of the UTC day.
+    return dt.datetime.now(UTC).hour < 8
+
+
 def refresh(target):
     original, match, old = load_dashboard()
     if len(old['c']) != len(old['g']):
         raise RuntimeError('BTC and Fear & Greed arrays have different lengths')
     if max(len(old['c']), len(old['g'])) > (target-START).days+1:
         raise RuntimeError('Dashboard contains a later date; refusing to truncate existing data')
-    scheduled = os.getenv('GITHUB_EVENT_NAME') == 'schedule'
+    scheduled = os.getenv('GITHUB_EVENT_NAME') == 'schedule' or os.getenv('BTC_CHAIN') == 'true'
     # Routine scheduled checks begin at the first date not yet stored. Manual
     # refreshes retain the existing optional historical correction audit.
     first = min(target, START + dt.timedelta(days=len(old['c'])))
@@ -269,6 +282,7 @@ def refresh(target):
     # requests; the existing notification sender still retains its own retry logic.
     if scheduled and complete(old, target) and '{"waiting":false}' in original:
         print(f'{target}: current UTC pair already published; proceeding to notification check', flush=True)
+        set_pending(False)
         return
     deadline = time.monotonic() + POLL_SECONDS
     required = {target} | {first + dt.timedelta(days=i) for i in range((target-first).days+1)
@@ -279,6 +293,7 @@ def refresh(target):
         while time.monotonic() < deadline:
             if dt.datetime.now(UTC).date() != target:
                 print(f'{target}: UTC date changed; no publication; next run checks current date', flush=True)
+                set_pending(still_early())
                 return
             tick = time.monotonic()
             try:
@@ -288,9 +303,11 @@ def refresh(target):
                     if target in stable_pairs and (scheduled or required <= stable_pairs.keys()):
                         if dt.datetime.now(UTC).date() != target:
                             print(f'{target}: UTC date changed during verification; no publication', flush=True)
+                            set_pending(still_early())
                             return
                         publish(original, match, old, first, target, stable_pairs,
                                 stable_btc, stable_fg, scheduled=scheduled)
+                        set_pending(False)
                         return
                     if target not in stable_pairs:
                         print(f'{target}: waiting for independently verified Coinbase open and same-date Alternative.me reading', flush=True)
@@ -312,7 +329,8 @@ def refresh(target):
         if previous is not None:
             publish(original, match, old, first, target, stable_pairs,
                     stable_btc, stable_fg, scheduled=True)
-        print(f'{target}: no complete current-day pair yet; next 30-minute scheduled check will retry', flush=True)
+        print(f'{target}: no complete current-day pair yet; starting another check', flush=True)
+        set_pending(still_early())
         return
     raise RuntimeError('Matched verified daily data unavailable; HTML left unchanged; next scheduled run retries')
 
@@ -322,9 +340,9 @@ def main():
     # Only the designated warm-up run waits for midnight. No run refreshes two
     # dates before returning its artifact; other scheduled/manual runs check today.
     target = now.date()
-    # Any scheduled run that starts after 22:00 UTC (GitHub often starts them late) is a midnight run:
+    # Any scheduled run that starts after 21:00 UTC (GitHub often starts them late) is a midnight run:
     # it waits for 00:00 UTC, then keeps checking until the new day's data is published.
-    if os.getenv('GITHUB_EVENT_NAME') == 'schedule' and now.hour >= 22:
+    if (os.getenv('GITHUB_EVENT_NAME') == 'schedule' or os.getenv('BTC_CHAIN') == 'true') and now.hour >= 21:
         global POLL_SECONDS
         target += dt.timedelta(days=1)
         POLL_SECONDS = max(POLL_SECONDS, 2 * 3600)

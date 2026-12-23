@@ -10,6 +10,10 @@ on:
         description: Send a native Android test notification using today's verified pair
         type: boolean
         default: false
+      chain:
+        description: Internal - a run that restarted itself because the new day was not published yet
+        type: boolean
+        default: false
   schedule:
     # Primary and backup runner startup. No market data polling before 00:00 UTC.
     - cron: '17 22 * * *'
@@ -21,6 +25,11 @@ on:
     - cron: '7,22,37,52 0-4 * * *'
     - cron: '45 23 * * *'
     - cron: '55 23 * * *'
+    # Early starters: a run that begins any time after 21:00 UTC waits for 00:00 UTC, then publishes at once.
+    - cron: '17 21 * * *'
+    - cron: '47 21 * * *'
+    - cron: '47 22 * * *'
+    - cron: '47 23 * * *'
 permissions:
   contents: read
 concurrency:
@@ -32,6 +41,18 @@ jobs:
     uses: ./.github/workflows/main.yml
     permissions:
       contents: read
+  rearm:
+    needs: update
+    if: ${{ always() && needs.update.outputs.pending == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start another check because the new day is not published yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run daily-alerts.yml --repo "$GITHUB_REPOSITORY" --ref main -f chain=true
   send:
     needs: update
     if: ${{ always() && !cancelled() && (needs.update.result == 'success' || inputs.alert_only == true || inputs.native_test == true) }}
