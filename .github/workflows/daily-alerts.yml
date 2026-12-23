@@ -19,6 +19,8 @@ on:
     - cron: '*/30 * * * *'
     # Extra backups through the data-release window; GitHub often delays or skips scheduled runs.
     - cron: '7,22,37,52 0-4 * * *'
+    - cron: '45 23 * * *'
+    - cron: '55 23 * * *'
 permissions:
   contents: read
 concurrency:

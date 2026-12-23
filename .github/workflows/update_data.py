@@ -322,8 +322,12 @@ def main():
     # Only the designated warm-up run waits for midnight. No run refreshes two
     # dates before returning its artifact; other scheduled/manual runs check today.
     target = now.date()
-    if os.getenv('GITHUB_EVENT_NAME') == 'schedule' and os.getenv('BTC_PREWARM') == 'true' and now.hour >= 22:
+    # Any scheduled run that starts after 22:00 UTC (GitHub often starts them late) is a midnight run:
+    # it waits for 00:00 UTC, then keeps checking until the new day's data is published.
+    if os.getenv('GITHUB_EVENT_NAME') == 'schedule' and now.hour >= 22:
+        global POLL_SECONDS
         target += dt.timedelta(days=1)
+        POLL_SECONDS = max(POLL_SECONDS, 2 * 3600)
     refresh(target)
 
 
